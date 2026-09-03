@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: linear-gradient(135deg, #f7fbff 0%, #f2fbf4 100%);
+  transition: background-color .25s ease, color .25s ease;
+}
+
+body.theme-dark {
+  background: #041126;
+  color: #f2f7ff;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid #3e5c4e;
+  outline-offset: 2px;
+}

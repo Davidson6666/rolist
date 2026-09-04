@@ -25,10 +25,20 @@ export const initializeDatabase = async () => {
     created_at TIMESTAMPTZ DEFAULT NOW()
   )`);
 
+  await database.query(`CREATE TABLE IF NOT EXISTS app_settings (
+    key VARCHAR(100) PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+
   // A conta administrativa é mantida fora do código-fonte: e-mail e senha
   // vêm exclusivamente do .env. A operação é idempotente e também promove
   // uma conta já existente com esse e-mail.
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
+    const revisionResult = await database.query(
+      "SELECT value FROM app_settings WHERE key = 'admin_password_revision'"
+    );
+    const shouldUpdatePassword = revisionResult.rows[0]?.value !== env.ADMIN_PASSWORD_REVISION;
     const passwordHash = await hashPassword(env.ADMIN_PASSWORD);
     await database.query(
       `INSERT INTO users (
@@ -36,11 +46,19 @@ export const initializeDatabase = async () => {
         reputacao_media, total_vendas, banido, admin, email_verificado
       ) VALUES ($1, NULL, 'Administrador Rolist', NULL, NULL, $2, 'administrador', 0, 0, FALSE, TRUE, TRUE)
       ON CONFLICT (email) DO UPDATE SET
+        senha_hash = CASE WHEN $3 THEN EXCLUDED.senha_hash ELSE users.senha_hash END,
         admin = TRUE,
         banido = FALSE,
         email_verificado = TRUE,
         tipo_vendedor = 'administrador'`,
-      [env.ADMIN_EMAIL.trim().toLowerCase(), passwordHash]
+      [env.ADMIN_EMAIL.trim().toLowerCase(), passwordHash, shouldUpdatePassword]
     );
+    if (shouldUpdatePassword) {
+      await database.query(
+        `INSERT INTO app_settings (key, value) VALUES ('admin_password_revision', $1)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        [env.ADMIN_PASSWORD_REVISION]
+      );
+    }
   }
 };

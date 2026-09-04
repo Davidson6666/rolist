@@ -353,15 +353,13 @@ const PricingReveal = ({ as: Tag = 'section', className = '', children }) => {
       }
 
       setIsVisible(false)
-      frameId = window.requestAnimationFrame(() => {
-        frameId = window.requestAnimationFrame(() => setIsVisible(true))
-      })
+      frameId = window.setTimeout(() => setIsVisible(true), 180)
     }, { threshold: 0.18 })
 
     observer.observe(element)
     return () => {
       observer.disconnect()
-      if (frameId) window.cancelAnimationFrame(frameId)
+      if (frameId) window.clearTimeout(frameId)
     }
   }, [])
 

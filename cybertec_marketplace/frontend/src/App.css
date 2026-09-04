@@ -984,12 +984,13 @@ body.theme-dark .detail-image { background: #f6f7f8; }
    também volta a acontecer ao navegar de volta para os planos. */
 .pricing-reveal-scope .pricing-card {
   opacity: 0;
-  transform: translateY(34px) scale(.97);
+  transform: translateY(-20px);
   filter: blur(10px);
 }
 
 .pricing-reveal-scope.is-revealed .pricing-card {
-  animation: pricing-reveal .82s calc(.18s + var(--card-index, 0) * .22s) both cubic-bezier(.22, 1, .36, 1);
+  /* Timeline da referência: entrada leve, suave e escalonada de 0,4 s. */
+  animation: pricing-reveal .5s calc(1.2s + var(--card-index, 0) * .4s) both ease-out;
 }
 
 .pricing-card:hover { transform: translateY(-5px); box-shadow: 0 22px 42px rgba(1, 20, 55, .34); }
@@ -2049,44 +2050,30 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 }
 
 @keyframes pricing-reveal {
-  from { opacity: 0; transform: translateY(26px); filter: blur(8px); }
+  from { opacity: 0; transform: translateY(-20px); filter: blur(10px); }
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
 .pricing-heading-reveal {
-  opacity: 0;
-}
-
-.pricing-reveal-scope.is-revealed .pricing-heading-reveal {
-  animation: pricing-heading-reveal .68s both cubic-bezier(.22, 1, .36, 1);
+  opacity: 1;
 }
 
 .word-reveal { display: inline; }
 .word-reveal-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
 .word-reveal-word {
   display: inline-block;
-  transform: translateY(115%);
-  opacity: 0;
+  transform: translateY(-110%);
 }
 
 .pricing-reveal-scope.is-revealed .word-reveal-word {
-  animation: word-rise .72s calc(.12s + var(--word-index) * .1s) both cubic-bezier(.22, 1, .36, 1);
-}
-
-@keyframes pricing-heading-reveal {
-  from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(18px); }
-  to { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+  animation: word-rise .58s calc(var(--word-index) * .15s) both cubic-bezier(.22, 1, .36, 1);
 }
 
 @keyframes word-rise {
-  from { opacity: 0; transform: translateY(115%); }
+  from { transform: translateY(-110%); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pricing-card, .pricing-heading-reveal, .word-reveal-word { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; transition: none; }
-  .pricing-card:hover { transform: none; }
-}
 
 .plans-summary {
   display: grid;

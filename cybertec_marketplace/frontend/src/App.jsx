@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { motion as framerMotion, useInView } from 'framer-motion'
 import './App.css'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -323,47 +325,52 @@ const normalizeForSearch = (value) => value
   .replace(/[\u0300-\u036f]/g, '')
   .toLocaleLowerCase('pt-BR')
 
-const RevealWords = ({ text }) => (
-  <span className="word-reveal" aria-label={text}>
-    {text.split(' ').map((word, index) => (
-      <span className="word-reveal-mask" key={`${word}-${index}`}>
-        <span className="word-reveal-word" style={{ '--word-index': index }}>{word}{index < text.split(' ').length - 1 ? '\u00a0' : ''}</span>
+const timelineVariants = {
+  visible: (index) => ({
+    y: 0,
+    opacity: 1,
+    filter: 'blur(0px)',
+    transition: { delay: index * 0.4, duration: 0.5 },
+  }),
+  hidden: { filter: 'blur(10px)', y: -20, opacity: 0 },
+}
+
+// Implementação direta do TimelineContent da referência: o índice controla
+// exclusivamente o atraso de cada item dentro da mesma linha do tempo.
+const TimelineContent = ({ as = 'div', animationNum = 0, timelineRef, className = '', children }) => {
+  const elementRef = useRef(null)
+  const observedRef = timelineRef || elementRef
+  const isInView = useInView(observedRef, { once: true, amount: 0.15 })
+  const MotionElement = motion[as] || motion.div
+
+  return <MotionElement ref={timelineRef ? undefined : elementRef} className={className} custom={animationNum} variants={timelineVariants} initial="hidden" animate={isInView ? 'visible' : 'hidden'}>{children}</MotionElement>
+}
+
+// Mesmo vertical-cut-reveal da referência: palavras descem do topo com spring.
+const VerticalCutReveal = ({ text }) => {
+  const [isAnimating, setIsAnimating] = useState(false)
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setIsAnimating(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  return <span className="vertical-cut-reveal" aria-label={text}>
+    {text.split(' ').map((word, index, words) => (
+      <span className="vertical-cut-word" aria-hidden="true" key={`${word}-${index}`}>
+        <framerMotion.span
+          className="vertical-cut-word-inner"
+          custom={index}
+          initial="hidden"
+          animate={isAnimating ? 'visible' : 'hidden'}
+          variants={{
+            hidden: { y: '-100%' },
+            visible: (wordIndex) => ({ y: 0, transition: { type: 'spring', stiffness: 250, damping: 40, delay: wordIndex * 0.15 } }),
+          }}
+        >{word}{index < words.length - 1 ? '\u00a0' : ''}</framerMotion.span>
       </span>
     ))}
   </span>
-)
-
-// Dispara novamente a sequência sempre que a seção aparece na tela.
-const PricingReveal = ({ as: Tag = 'section', className = '', children }) => {
-  const sectionRef = useRef(null)
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    const element = sectionRef.current
-    if (!element || !('IntersectionObserver' in window)) {
-      setIsVisible(true)
-      return undefined
-    }
-
-    let frameId
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) {
-        setIsVisible(false)
-        return
-      }
-
-      setIsVisible(false)
-      frameId = window.setTimeout(() => setIsVisible(true), 180)
-    }, { threshold: 0.18 })
-
-    observer.observe(element)
-    return () => {
-      observer.disconnect()
-      if (frameId) window.clearTimeout(frameId)
-    }
-  }, [])
-
-  return <Tag ref={sectionRef} className={`${className} pricing-reveal-scope${isVisible ? ' is-revealed' : ''}`}>{children}</Tag>
 }
 
 const categoryKeywords = [
@@ -393,6 +400,8 @@ const getCategoryFromTitle = (title) => {
 }
 
 function App() {
+  const plansTimelineRef = useRef(null)
+  const listingPlansTimelineRef = useRef(null)
   const [page, setPage] = useState('home')
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('Todos')
@@ -1731,22 +1740,22 @@ function App() {
             </div>
           </section>
         ) : (
-          <PricingReveal className="listing-plan-offer">
+          <section ref={listingPlansTimelineRef} className="listing-plan-offer">
             <div className="listing-plan-heading">
               <span className="eyebrow">Destaque opcional</span>
-              <h2 className="pricing-heading-reveal"><RevealWords text="Quer dar mais visibilidade a este anúncio?" /></h2>
-              <p>Escolha um plano para destacar seu produto nas buscas. O plano será aplicado somente ao anúncio abaixo.</p>
+              <h2><VerticalCutReveal text="Quer dar mais visibilidade a este anúncio?" /></h2>
+              <TimelineContent as="p" timelineRef={listingPlansTimelineRef} animationNum={0}>Escolha um plano para destacar seu produto nas buscas. O plano será aplicado somente ao anúncio abaixo.</TimelineContent>
             </div>
 
-            <div className="listing-plan-context">
+            <TimelineContent timelineRef={listingPlansTimelineRef} animationNum={1} className="listing-plan-context">
               <span>ANÚNCIO QUE RECEBERÁ O DESTAQUE</span>
               <strong>{listingForm.title}</strong>
               <small>{listingForm.category} · R$ {Number(listingForm.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</small>
-            </div>
+            </TimelineContent>
 
-            <div className="listing-plan-grid pricing-showcase">
+            <TimelineContent as="div" timelineRef={listingPlansTimelineRef} animationNum={2} className="listing-plan-grid pricing-showcase">
               {plans.map((plan, index) => (
-                <article key={plan.name} style={{ '--card-index': index }} className={`listing-plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
+                <TimelineContent as="article" timelineRef={listingPlansTimelineRef} animationNum={index + 3} key={plan.name} className={`listing-plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
                   <div className="pricing-card-topline">
                     <span className="plan-badge">{plan.badge}</span>
                     {plan.accent === 'diamond' && <span className="popular-plan">Mais escolhido</span>}
@@ -1760,14 +1769,14 @@ function App() {
                   </ul>
                   <p className="listing-plan-coverage">Este plano destaca somente <strong>{listingForm.title}</strong>.</p>
                   <a href={plan.paymentUrl} target="_blank" rel="noreferrer" onClick={() => handlePlanSelectionForTest(plan)}>Escolher {plan.name}</a>
-                </article>
+                </TimelineContent>
               ))}
-            </div>
+            </TimelineContent>
 
             <button className="listing-no-plan" type="button" onClick={handleNoPlanSelection}>
               Não quero nenhum plano
             </button>
-          </PricingReveal>
+          </section>
         )
       ) : (
         <section className="listing-layout">
@@ -2065,23 +2074,23 @@ function App() {
   }
 
   const renderPlansPage = () => (
-    <PricingReveal as="main" className="plans-page">
+    <main ref={plansTimelineRef} className="plans-page">
       <section className="plans-hero">
         <div className="plans-copy">
           <span className="eyebrow">Planos premium</span>
-          <h1 className="pricing-heading-reveal"><RevealWords text="Potencialize seus anúncios e venda mais rápido." /></h1>
-          <p>
+          <h1><VerticalCutReveal text="Potencialize seus anúncios e venda mais rápido." /></h1>
+          <TimelineContent as="p" timelineRef={plansTimelineRef} animationNum={0}>
             O site funciona como meio de anúncio. O vendedor compra o plano e o cliente final
             negocia diretamente com ele. Não há cobrança na venda do produto em si.
-          </p>
-          <div className="plans-trust-row"><span>✓ Sem comissão sobre a venda</span><span>✓ Destaque aplicado em 1 anúncio</span><span>✓ Pagamento seguro</span></div>
+          </TimelineContent>
+          <TimelineContent timelineRef={plansTimelineRef} animationNum={1} className="plans-trust-row"><span>✓ Sem comissão sobre a venda</span><span>✓ Destaque aplicado em 1 anúncio</span><span>✓ Pagamento seguro</span></TimelineContent>
         </div>
 
       </section>
 
-      <section className="plans-grid plans-page-grid pricing-showcase">
+      <TimelineContent as="section" timelineRef={plansTimelineRef} animationNum={2} className="plans-grid plans-page-grid pricing-showcase">
         {plans.map((plan, index) => (
-          <article key={plan.name} style={{ '--card-index': index }} className={`plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
+          <TimelineContent as="article" timelineRef={plansTimelineRef} animationNum={index + 3} key={plan.name} className={`plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
             <div className="pricing-card-topline">
               <span className="plan-badge">{plan.badge}</span>
               {plan.accent === 'diamond' && <span className="popular-plan">Mais escolhido</span>}
@@ -2103,9 +2112,9 @@ function App() {
             <a href={plan.paymentUrl} target="_blank" rel="noreferrer">
               Comprar plano
             </a>
-          </article>
+          </TimelineContent>
         ))}
-      </section>
+      </TimelineContent>
 
       <section className="plans-info">
         <div className="info-box">
@@ -2123,7 +2132,7 @@ function App() {
           </p>
         </div>
       </section>
-    </PricingReveal>
+    </main>
   )
 
   const renderAuthPage = () => (

@@ -980,19 +980,6 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
 
-/* A sequência só começa quando a seção entra na área visível. Assim ela
-   também volta a acontecer ao navegar de volta para os planos. */
-.pricing-reveal-scope .pricing-card {
-  opacity: 0;
-  transform: translateY(-20px);
-  filter: blur(10px);
-}
-
-.pricing-reveal-scope.is-revealed .pricing-card {
-  /* Timeline da referência: entrada leve, suave e escalonada de 0,4 s. */
-  animation: pricing-reveal .5s calc(1.2s + var(--card-index, 0) * .4s) both ease-out;
-}
-
 .pricing-card:hover { transform: translateY(-5px); box-shadow: 0 22px 42px rgba(1, 20, 55, .34); }
 .pricing-card.featured-plan {
   border-color: rgba(22, 133, 245, .82);
@@ -2049,29 +2036,19 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   font-weight: 700;
 }
 
-@keyframes pricing-reveal {
-  from { opacity: 0; transform: translateY(-20px); filter: blur(10px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+.vertical-cut-reveal {
+  display: inline-flex;
+  flex-wrap: wrap;
 }
 
-.pricing-heading-reveal {
-  opacity: 1;
+.vertical-cut-word {
+  display: inline-flex;
+  overflow: hidden;
 }
 
-.word-reveal { display: inline; }
-.word-reveal-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
-.word-reveal-word {
+.vertical-cut-word-inner {
   display: inline-block;
-  transform: translateY(-110%);
-}
-
-.pricing-reveal-scope.is-revealed .word-reveal-word {
-  animation: word-rise .58s calc(var(--word-index) * .15s) both cubic-bezier(.22, 1, .36, 1);
-}
-
-@keyframes word-rise {
-  from { transform: translateY(-110%); }
-  to { opacity: 1; transform: translateY(0); }
+  white-space: pre-wrap;
 }
 
 

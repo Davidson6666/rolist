@@ -1,4 +1,6 @@
 import database from './database';
+import { env } from './env';
+import { hashPassword } from '../utils/hash';
 
 /** Executado uma vez na inicialização, evitando DDL concorrente nas requisições. */
 export const initializeDatabase = async () => {
@@ -22,4 +24,23 @@ export const initializeDatabase = async () => {
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
   )`);
+
+  // A conta administrativa é mantida fora do código-fonte: e-mail e senha
+  // vêm exclusivamente do .env. A operação é idempotente e também promove
+  // uma conta já existente com esse e-mail.
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
+    const passwordHash = await hashPassword(env.ADMIN_PASSWORD);
+    await database.query(
+      `INSERT INTO users (
+        email, cpf, nome, telefone, cidade, senha_hash, tipo_vendedor,
+        reputacao_media, total_vendas, banido, admin, email_verificado
+      ) VALUES ($1, NULL, 'Administrador Rolist', NULL, NULL, $2, 'administrador', 0, 0, FALSE, TRUE, TRUE)
+      ON CONFLICT (email) DO UPDATE SET
+        admin = TRUE,
+        banido = FALSE,
+        email_verificado = TRUE,
+        tipo_vendedor = 'administrador'`,
+      [env.ADMIN_EMAIL.trim().toLowerCase(), passwordHash]
+    );
+  }
 };

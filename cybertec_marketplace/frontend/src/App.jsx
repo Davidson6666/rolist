@@ -1733,7 +1733,7 @@ function App() {
             </div>
           </section>
         ) : (
-          <section className="listing-plan-offer">
+          <PricingReveal className="listing-plan-offer">
             <div className="listing-plan-heading">
               <span className="eyebrow">Destaque opcional</span>
               <h2 className="pricing-heading-reveal"><RevealWords text="Quer dar mais visibilidade a este anúncio?" /></h2>
@@ -1769,7 +1769,7 @@ function App() {
             <button className="listing-no-plan" type="button" onClick={handleNoPlanSelection}>
               Não quero nenhum plano
             </button>
-          </section>
+          </PricingReveal>
         )
       ) : (
         <section className="listing-layout">
@@ -2067,7 +2067,7 @@ function App() {
   }
 
   const renderPlansPage = () => (
-    <main className="plans-page">
+    <PricingReveal as="main" className="plans-page">
       <section className="plans-hero">
         <div className="plans-copy">
           <span className="eyebrow">Planos premium</span>
@@ -2125,7 +2125,7 @@ function App() {
           </p>
         </div>
       </section>
-    </main>
+    </PricingReveal>
   )
 
   const renderAuthPage = () => (

@@ -977,8 +977,19 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 
 .pricing-card {
   overflow: hidden;
-  animation: pricing-reveal .68s calc(var(--card-index, 0) * .16s) both cubic-bezier(.22, 1, .36, 1);
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+/* A sequência só começa quando a seção entra na área visível. Assim ela
+   também volta a acontecer ao navegar de volta para os planos. */
+.pricing-reveal-scope .pricing-card {
+  opacity: 0;
+  transform: translateY(34px) scale(.97);
+  filter: blur(10px);
+}
+
+.pricing-reveal-scope.is-revealed .pricing-card {
+  animation: pricing-reveal .82s calc(.18s + var(--card-index, 0) * .22s) both cubic-bezier(.22, 1, .36, 1);
 }
 
 .pricing-card:hover { transform: translateY(-5px); box-shadow: 0 22px 42px rgba(1, 20, 55, .34); }
@@ -2043,14 +2054,23 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 }
 
 .pricing-heading-reveal {
-  animation: pricing-heading-reveal .45s both cubic-bezier(.22, 1, .36, 1);
+  opacity: 0;
+}
+
+.pricing-reveal-scope.is-revealed .pricing-heading-reveal {
+  animation: pricing-heading-reveal .68s both cubic-bezier(.22, 1, .36, 1);
 }
 
 .word-reveal { display: inline; }
 .word-reveal-mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
 .word-reveal-word {
   display: inline-block;
-  animation: word-rise .62s calc(.06s + var(--word-index) * .075s) both cubic-bezier(.22, 1, .36, 1);
+  transform: translateY(115%);
+  opacity: 0;
+}
+
+.pricing-reveal-scope.is-revealed .word-reveal-word {
+  animation: word-rise .72s calc(.12s + var(--word-index) * .1s) both cubic-bezier(.22, 1, .36, 1);
 }
 
 @keyframes pricing-heading-reveal {
@@ -2064,7 +2084,7 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pricing-card, .pricing-heading-reveal, .word-reveal-word { animation: none; transition: none; }
+  .pricing-card, .pricing-heading-reveal, .word-reveal-word { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; transition: none; }
   .pricing-card:hover { transform: none; }
 }
 

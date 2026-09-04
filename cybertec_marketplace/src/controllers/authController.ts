@@ -89,6 +89,10 @@ export const login = async (req: Request, res: Response) => {
 
     const user: any = result.rows[0];
 
+    if (user.banido) {
+      return res.status(403).json({ error: 'Esta conta está bloqueada.' });
+    }
+
     if (env.EMAIL_VERIFICATION_REQUIRED && !user.email_verificado) {
       return res.status(403).json({ error: 'Confirme seu e-mail antes de entrar.' });
     }

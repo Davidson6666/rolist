@@ -23,14 +23,10 @@ export const sendSuccess = (res: Response, statusCode: number, data: any) => {
 };
 
 export const handleError = (error: any, res: Response) => {
-  console.error('Error:', error);
+  console.error('Erro de aplicação:', error instanceof Error ? error.message : error);
 
   if (error instanceof ApiError) {
     return sendError(res, error.statusCode, error.message, error.details);
-  }
-
-  if (error.message) {
-    return sendError(res, 500, error.message);
   }
 
   return sendError(res, 500, 'Erro interno do servidor');

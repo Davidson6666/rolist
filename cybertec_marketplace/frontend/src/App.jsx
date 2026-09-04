@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -323,6 +323,51 @@ const normalizeForSearch = (value) => value
   .replace(/[\u0300-\u036f]/g, '')
   .toLocaleLowerCase('pt-BR')
 
+const RevealWords = ({ text }) => (
+  <span className="word-reveal" aria-label={text}>
+    {text.split(' ').map((word, index) => (
+      <span className="word-reveal-mask" key={`${word}-${index}`}>
+        <span className="word-reveal-word" style={{ '--word-index': index }}>{word}{index < text.split(' ').length - 1 ? '\u00a0' : ''}</span>
+      </span>
+    ))}
+  </span>
+)
+
+// Dispara novamente a sequência sempre que a seção aparece na tela.
+const PricingReveal = ({ as: Tag = 'section', className = '', children }) => {
+  const sectionRef = useRef(null)
+  const [isVisible, setIsVisible] = useState(false)
+
+  useEffect(() => {
+    const element = sectionRef.current
+    if (!element || !('IntersectionObserver' in window)) {
+      setIsVisible(true)
+      return undefined
+    }
+
+    let frameId
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        setIsVisible(false)
+        return
+      }
+
+      setIsVisible(false)
+      frameId = window.requestAnimationFrame(() => {
+        frameId = window.requestAnimationFrame(() => setIsVisible(true))
+      })
+    }, { threshold: 0.18 })
+
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      if (frameId) window.cancelAnimationFrame(frameId)
+    }
+  }, [])
+
+  return <Tag ref={sectionRef} className={`${className} pricing-reveal-scope${isVisible ? ' is-revealed' : ''}`}>{children}</Tag>
+}
+
 const categoryKeywords = [
   { category: 'Placas de vídeo', terms: ['placa de video', 'placa grafica', 'gpu', 'rtx', 'gtx', 'geforce', 'radeon', 'arc a'] },
   { category: 'Placas-mãe', terms: ['placa mae', 'motherboard', 'z790', 'b760', 'b650', 'x670', 'b550', 'a520'] },
@@ -450,6 +495,38 @@ function App() {
         setPage('auth')
       })
       .finally(() => window.history.replaceState({}, '', window.location.pathname))
+  }, [])
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1))
+    const token = params.get('google_auth_token')
+    const error = params.get('google_auth_error')
+    if (!token && !error) return
+
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`)
+    if (error) {
+      setAuthError(error)
+      setAuthMode('login')
+      setPage('auth')
+      return
+    }
+
+    fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Não foi possível concluir o login com Google.')
+        const user = { id: data.user.id, name: data.user.nome, email: data.user.email, admin: Boolean(data.user.admin), token }
+        setLoggedUser(user)
+        setSessionCookie(user)
+        setAuthSuccess('Login com Google realizado com sucesso!')
+        setAuthError('')
+        setPage('home')
+      })
+      .catch((requestError) => {
+        setAuthError(requestError.message || 'Não foi possível concluir o login com Google.')
+        setAuthMode('login')
+        setPage('auth')
+      })
   }, [])
 
   const allProducts = [...publishedListings, ...products]
@@ -838,6 +915,16 @@ function App() {
     }
   }
 
+  const handleGoogleLogin = () => {
+    setAuthError('')
+    setAuthSuccess('')
+    if (import.meta.env.VITE_GOOGLE_ENABLED !== 'true') {
+      setAuthError('Login com Google ainda não está configurado pelo administrador.')
+      return
+    }
+    window.location.assign(`${API_URL}/auth/google`)
+  }
+
   const handleRegisterSubmit = async (event) => {
     event.preventDefault()
 
@@ -888,7 +975,9 @@ function App() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Não foi possível criar a conta.')
 
-      setAuthSuccess('Cadastro realizado com sucesso! Agora você já pode entrar.')
+      setAuthSuccess(data.verification_required
+        ? 'Cadastro realizado! Enviamos um link para confirmar seu e-mail antes do login.'
+        : 'Cadastro realizado com sucesso! Agora você já pode entrar.')
       setAuthError('')
       window.setTimeout(() => {
         setAuthForm((current) => ({ ...current, password: '', confirmPassword: '' }))
@@ -1647,7 +1736,7 @@ function App() {
           <section className="listing-plan-offer">
             <div className="listing-plan-heading">
               <span className="eyebrow">Destaque opcional</span>
-              <h2>Quer dar mais visibilidade a este anúncio?</h2>
+              <h2 className="pricing-heading-reveal"><RevealWords text="Quer dar mais visibilidade a este anúncio?" /></h2>
               <p>Escolha um plano para destacar seu produto nas buscas. O plano será aplicado somente ao anúncio abaixo.</p>
             </div>
 
@@ -1657,13 +1746,20 @@ function App() {
               <small>{listingForm.category} · R$ {Number(listingForm.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</small>
             </div>
 
-            <div className="listing-plan-grid">
-              {plans.map((plan) => (
-                <article key={plan.name} className={`listing-plan-card ${plan.accent}`}>
-                  <span className="plan-badge">{plan.badge}</span>
+            <div className="listing-plan-grid pricing-showcase">
+              {plans.map((plan, index) => (
+                <article key={plan.name} style={{ '--card-index': index }} className={`listing-plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
+                  <div className="pricing-card-topline">
+                    <span className="plan-badge">{plan.badge}</span>
+                    {plan.accent === 'diamond' && <span className="popular-plan">Mais escolhido</span>}
+                  </div>
                   <h3>{plan.name}</h3>
                   <div className="plan-price"><strong>R$ {plan.price}</strong><span>/ {plan.period}</span></div>
                   <p>{plan.description}</p>
+                  <span className="pricing-includes">Inclui:</span>
+                  <ul className="plan-features pricing-features">
+                    {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
+                  </ul>
                   <p className="listing-plan-coverage">Este plano destaca somente <strong>{listingForm.title}</strong>.</p>
                   <a href={plan.paymentUrl} target="_blank" rel="noreferrer" onClick={() => handlePlanSelectionForTest(plan)}>Escolher {plan.name}</a>
                 </article>
@@ -1975,19 +2071,23 @@ function App() {
       <section className="plans-hero">
         <div className="plans-copy">
           <span className="eyebrow">Planos premium</span>
-          <h1>Potencialize seus anúncios e venda mais rápido.</h1>
+          <h1 className="pricing-heading-reveal"><RevealWords text="Potencialize seus anúncios e venda mais rápido." /></h1>
           <p>
             O site funciona como meio de anúncio. O vendedor compra o plano e o cliente final
             negocia diretamente com ele. Não há cobrança na venda do produto em si.
           </p>
+          <div className="plans-trust-row"><span>✓ Sem comissão sobre a venda</span><span>✓ Destaque aplicado em 1 anúncio</span><span>✓ Pagamento seguro</span></div>
         </div>
 
       </section>
 
-      <section className="plans-grid plans-page-grid">
-        {plans.map((plan) => (
-          <article key={plan.name} className={`plan-card ${plan.accent}`}>
-            <span className="plan-badge">{plan.badge}</span>
+      <section className="plans-grid plans-page-grid pricing-showcase">
+        {plans.map((plan, index) => (
+          <article key={plan.name} style={{ '--card-index': index }} className={`plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
+            <div className="pricing-card-topline">
+              <span className="plan-badge">{plan.badge}</span>
+              {plan.accent === 'diamond' && <span className="popular-plan">Mais escolhido</span>}
+            </div>
             <h3>{plan.name}</h3>
             <div className="plan-price">
               <strong>R$ {plan.price}</strong>
@@ -1995,6 +2095,7 @@ function App() {
             </div>
             <p>{plan.description}</p>
 
+            <span className="pricing-includes">Tudo que você precisa:</span>
             <ul className="plan-features">
               {plan.features.map((feature) => (
                 <li key={feature}>{feature}</li>
@@ -2069,6 +2170,12 @@ function App() {
               Cadastrar
             </button>
           </div>
+
+          <div className="oauth-divider" aria-hidden="true"><span />ou<span /></div>
+          <button className="google-auth-btn" type="button" onClick={handleGoogleLogin}>
+            <span className="google-g" aria-hidden="true">G</span>
+            Continuar com Google
+          </button>
 
           <form onSubmit={authMode === 'login' ? handleLoginSubmit : handleRegisterSubmit}>
             {authMode === 'register' && (

@@ -2,13 +2,14 @@ import { Router, Request, Response } from 'express';
 import { createHash } from 'crypto';
 import { authenticateToken } from '../middlewares/auth';
 import { env } from '../config/env';
+import { rateLimit } from '../middlewares/rateLimit';
 
 const router = Router();
 
-router.post('/listing-image', authenticateToken, async (req: Request, res: Response) => {
+router.post('/listing-image', rateLimit({ windowMs: 60_000, maxRequests: 10, message: 'Muitos envios de imagem. Aguarde um minuto.' }), authenticateToken, async (req: Request, res: Response) => {
   const { image } = req.body;
 
-  if (typeof image !== 'string' || !/^data:image\/(png|jpe?g|webp);base64,/.test(image)) {
+  if (typeof image !== 'string' || image.length > 900_000 || !/^data:image\/(png|jpe?g|webp);base64,/.test(image)) {
     return res.status(400).json({ error: 'Envie uma imagem válida.' });
   }
 

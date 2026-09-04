@@ -1,14 +1,32 @@
 import 'dotenv/config';
+import { randomBytes } from 'crypto';
+
+const isProduction = process.env.NODE_ENV === 'production';
+const jwtSecret = process.env.JWT_SECRET;
+
+if (isProduction && (!jwtSecret || jwtSecret.length < 32 || jwtSecret === 'secret')) {
+  throw new Error('JWT_SECRET precisa ter ao menos 32 caracteres em produção.');
+}
 
 export const env = {
+  NODE_ENV: process.env.NODE_ENV || 'development',
   DB_HOST: process.env.DB_HOST || 'localhost',
   DB_PORT: parseInt(process.env.DB_PORT || '5432'),
   DB_USER: process.env.DB_USER || 'postgres',
   DB_PASSWORD: process.env.DB_PASSWORD || '',
   DB_NAME: process.env.DB_NAME || 'cybertec-marketplace',
-  JWT_SECRET: process.env.JWT_SECRET || 'secret',
+  // Desenvolvimento sem .env recebe uma chave aleatória por execução, nunca
+  // uma senha padrão previsível. Sessões locais expiram ao reiniciar, o que é
+  // intencional nesse cenário.
+  JWT_SECRET: jwtSecret || randomBytes(48).toString('base64url'),
+  EMAIL_VERIFICATION_REQUIRED: process.env.EMAIL_VERIFICATION_REQUIRED
+    ? process.env.EMAIL_VERIFICATION_REQUIRED === 'true'
+    : isProduction,
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
+  GOOGLE_OAUTH_REDIRECT_URI: process.env.GOOGLE_OAUTH_REDIRECT_URI || '',
   PORT: parseInt(process.env.PORT || '3000'),
-  CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:5173',
   GOOGLE_GEMINI_API_KEY: process.env.GOOGLE_GEMINI_API_KEY || '',
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || '',
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || '',

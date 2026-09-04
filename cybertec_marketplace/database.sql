@@ -72,7 +72,7 @@ $$ LANGUAGE plpgsql;
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email VARCHAR(255) NOT NULL UNIQUE,
-  cpf VARCHAR(11) NOT NULL UNIQUE,
+  cpf VARCHAR(11) UNIQUE,
   nome VARCHAR(255) NOT NULL,
   telefone VARCHAR(20),
   cidade VARCHAR(120),

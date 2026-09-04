@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import * as listingRepository from '../repositories/listingRepository';
 import database from '../config/database';
+import { sanitizeInput } from '../utils/errors';
 
 export const createListing = async (req: Request, res: Response) => {
   try {
@@ -18,17 +19,21 @@ export const createListing = async (req: Request, res: Response) => {
       campos_dinamicos = {},
     } = req.body;
     const vendedor_id = req.user?.id;
+    const normalizedTitle = sanitizeInput(String(titulo || ''));
+    const normalizedDescription = sanitizeInput(String(descricao || ''));
+    const normalizedLocation = sanitizeInput(String(localizacao || ''));
+    const price = Number(preco);
 
     // Validações
-    if (!titulo || titulo.length < 10 || titulo.length > 200) {
+    if (normalizedTitle.length < 10 || normalizedTitle.length > 200) {
       return res.status(400).json({ error: 'Título deve ter entre 10 e 200 caracteres' });
     }
 
-    if (!descricao || descricao.length < 20 || descricao.length > 5000) {
+    if (normalizedDescription.length < 20 || normalizedDescription.length > 5000) {
       return res.status(400).json({ error: 'Descrição deve ter entre 20 e 5000 caracteres' });
     }
 
-    if (!preco || preco <= 0) {
+    if (!Number.isFinite(price) || price <= 0 || price > 10_000_000) {
       return res.status(400).json({ error: 'Preço deve ser maior que 0' });
     }
 
@@ -98,13 +103,13 @@ export const createListing = async (req: Request, res: Response) => {
 
     // Cria anúncio
     const listing = await listingRepository.create({
-      titulo,
-      descricao,
-      preco,
+      titulo: normalizedTitle,
+      descricao: normalizedDescription,
+      preco: price,
       condicao,
       categoria_id: resolvedCategoryId,
       brand_id: resolvedBrandId,
-      localizacao,
+      localizacao: normalizedLocation,
       vendedor_id: vendedor_id!,
       // A publicação é imediata. Assim ela continua aparecendo após recarregar
       // a página, que exibe somente anúncios com status "ativo".

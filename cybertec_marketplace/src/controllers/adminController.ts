@@ -318,13 +318,6 @@ export const getStats = async (_req: Request, res: Response) => {
     const lucroPlanosResult = await database.query(
       "SELECT COALESCE(SUM(valor), 0) AS lucro_planos FROM earnings WHERE tipo = 'plano_destaque'"
     );
-    await database.query(`CREATE TABLE IF NOT EXISTS site_visits (
-      id BIGSERIAL PRIMARY KEY,
-      visitor_id VARCHAR(80) NOT NULL,
-      visit_date DATE NOT NULL DEFAULT CURRENT_DATE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE(visitor_id, visit_date)
-    )`);
     const visitsResult = await database.query(
       `SELECT COUNT(DISTINCT visitor_id) AS visitas_total,
               COUNT(DISTINCT visitor_id) FILTER (WHERE visit_date = CURRENT_DATE) AS visitas_hoje

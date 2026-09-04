@@ -3,33 +3,35 @@ import database from '../config/database';
 import { hashPassword, comparePassword } from '../utils/hash';
 import { generateToken } from '../utils/jwt';
 import { User } from '../models/types';
-import { createHash } from 'crypto';
-
-const ensureVerificationTable = async () => {
-  await database.query(`CREATE TABLE IF NOT EXISTS email_verification_tokens (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash CHAR(64) NOT NULL UNIQUE,
-    expires_at TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-  )`);
-};
+import { createHash, randomBytes } from 'crypto';
+import { isValidCPF, isValidEmail, isValidPhone, sanitizeInput } from '../utils/errors';
+import { env } from '../config/env';
+import { sendVerificationEmail } from '../services/emailService';
 
 export const register = async (req: Request, res: Response) => {
   try {
     const { email, cpf, nome, telefone, cidade, senha } = req.body;
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const normalizedCpf = String(cpf || '').replace(/\D/g, '');
+    const normalizedName = sanitizeInput(String(nome || ''));
+    const normalizedPhone = String(telefone || '').replace(/\D/g, '');
+    const normalizedCity = sanitizeInput(String(cidade || ''));
+
+    if (!isValidEmail(normalizedEmail) || !isValidCPF(normalizedCpf) || normalizedName.length < 3 || normalizedName.length > 120 || !isValidPhone(normalizedPhone) || normalizedCity.length < 2 || normalizedCity.length > 120 || typeof senha !== 'string' || senha.length < 8 || senha.length > 128) {
+      return res.status(400).json({ error: 'Dados de cadastro inválidos.' });
+    }
 
     // Compatibilidade com bancos criados antes do campo de cidade existir.
     await database.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS cidade VARCHAR(120)');
 
     // Valida se email já existe
-    const emailExists = await database.query('SELECT id FROM users WHERE email = $1', [email]);
+    const emailExists = await database.query('SELECT id FROM users WHERE email = $1', [normalizedEmail]);
     if (emailExists.rows.length > 0) {
       return res.status(400).json({ error: 'Email já cadastrado' });
     }
 
     // Valida se CPF já existe
-    const cpfExists = await database.query('SELECT id FROM users WHERE cpf = $1', [cpf]);
+    const cpfExists = await database.query('SELECT id FROM users WHERE cpf = $1', [normalizedCpf]);
     if (cpfExists.rows.length > 0) {
       return res.status(400).json({ error: 'CPF já cadastrado' });
     }
@@ -41,13 +43,29 @@ export const register = async (req: Request, res: Response) => {
     const result = await database.query(
       `INSERT INTO users (email, cpf, nome, telefone, cidade, senha_hash, tipo_vendedor, reputacao_media, total_vendas, banido, admin, email_verificado)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id, email, nome`,
-      [email, cpf, nome, telefone, cidade || null, senhaHash, 'comum', 0, 0, false, false, true]
+       [normalizedEmail, normalizedCpf, normalizedName, normalizedPhone, normalizedCity, senhaHash, 'comum', 0, 0, false, false, !env.EMAIL_VERIFICATION_REQUIRED]
     );
 
     const user = result.rows[0];
 
-    // Verificação por e-mail fica temporariamente desativada para testes.
-    return res.status(201).json({ id: user.id, email: user.email, nome: user.nome, verification_required: false });
+    if (env.EMAIL_VERIFICATION_REQUIRED) {
+      const rawToken = randomBytes(32).toString('hex');
+      const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+      await database.query(
+        `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
+         VALUES ($1, $2, NOW() + INTERVAL '24 hours')`,
+        [user.id, tokenHash]
+      );
+      try {
+        await sendVerificationEmail(user.email, user.nome, rawToken);
+      } catch {
+        await database.query('DELETE FROM email_verification_tokens WHERE user_id = $1', [user.id]);
+        await database.query('DELETE FROM users WHERE id = $1', [user.id]);
+        return res.status(503).json({ error: 'Não foi possível enviar o e-mail de confirmação. Tente novamente.' });
+      }
+    }
+
+    return res.status(201).json({ id: user.id, email: user.email, nome: user.nome, verification_required: env.EMAIL_VERIFICATION_REQUIRED });
   } catch (error) {
     console.error('Erro no registro:', error);
     return res.status(400).json({ error: 'Erro ao registrar usuário' });
@@ -56,7 +74,11 @@ export const register = async (req: Request, res: Response) => {
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, senha } = req.body;
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const senha = String(req.body.senha || '');
+    if (!isValidEmail(email) || !senha || senha.length > 128) {
+      return res.status(401).json({ error: 'Email ou senha incorretos' });
+    }
 
     // Busca usuário
     const result = await database.query('SELECT * FROM users WHERE email = $1', [email]);
@@ -66,6 +88,10 @@ export const login = async (req: Request, res: Response) => {
     }
 
     const user: any = result.rows[0];
+
+    if (env.EMAIL_VERIFICATION_REQUIRED && !user.email_verificado) {
+      return res.status(403).json({ error: 'Confirme seu e-mail antes de entrar.' });
+    }
 
     // Compara senha
     const senhaValida = await comparePassword(senha, user.senha_hash);
@@ -92,6 +118,16 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
+export const getCurrentUser = async (req: Request, res: Response) => {
+  try {
+    const result = await database.query('SELECT id, nome, email, admin FROM users WHERE id = $1 AND banido = FALSE', [req.user!.id]);
+    if (!result.rows.length) return res.status(404).json({ error: 'Usuário não encontrado.' });
+    return res.json({ user: result.rows[0] });
+  } catch {
+    return res.status(500).json({ error: 'Não foi possível carregar a conta.' });
+  }
+};
+
 export const verifyEmail = async (req: Request, res: Response) => {
   try {
     const token = String(req.query.token || '');
@@ -99,7 +135,6 @@ export const verifyEmail = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Link de verificação inválido.' });
     }
 
-    await ensureVerificationTable();
     const tokenHash = createHash('sha256').update(token).digest('hex');
     const result = await database.query(
       `SELECT user_id FROM email_verification_tokens

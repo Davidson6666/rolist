@@ -1268,7 +1268,9 @@ function App() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loggedUser.token}` },
         body: JSON.stringify({ plan_name: pendingPlan.name, listing_id: listingId }),
       })
-      const data = await response.json()
+      const data = response.headers.get('content-type')?.includes('application/json')
+        ? await response.json()
+        : { error: 'O servidor de pagamentos ainda não está atualizado. Tente novamente em alguns minutos.' }
       if (!response.ok) throw new Error(data.error || 'Não foi possível enviar a confirmação.')
       setPaymentStatus('submitted')
       return true

@@ -960,32 +960,6 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   gap: 18px;
 }
 
-/* Aplicação do contorno animado do ButtonDemo em todos os botões existentes,
-   sem alterar eventos, submits ou o estado disabled de cada um. */
-button {
-  position: relative;
-  isolation: isolate;
-}
-
-button:not(:disabled)::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  inset: -2px;
-  border: 2px solid transparent;
-  border-radius: inherit;
-  background: linear-gradient(115deg, transparent 38%, transparent 44%, var(--accent) 48%, var(--accent-strong) 52%, transparent 56%, transparent 62%) border-box;
-  background-size: 300% 300%;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: animated-button-border 3s linear infinite;
-}
-
-@keyframes animated-button-border {
-  to { background-position: 300% 300%; }
-}
 
 .pricing-showcase {
   position: relative;

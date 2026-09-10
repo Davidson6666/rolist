@@ -4,6 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
+        background: '#061735',
+        foreground: '#F4F8FF',
+        primary: '#1685F5',
+        'primary-foreground': '#FFFFFF',
+        secondary: '#0B2349',
+        'secondary-foreground': '#F4F8FF',
+        destructive: '#CF4D5B',
+        'destructive-foreground': '#FFFFFF',
+        input: 'rgba(60, 136, 234, 0.3)',
+        ring: '#1685F5',
+        accent: '#0B2349',
+        'accent-foreground': '#F4F8FF',
         // paleta editorial quente — nada de bege+laranja nem azul-neon
         ink: '#211F1C', // texto principal, quase preto mas quente
         paper: '#F4F1EA', // fundo da página, off-white quente

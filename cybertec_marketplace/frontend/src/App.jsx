@@ -1569,14 +1569,9 @@ function App() {
                 <span>{product.category}</span>
                 <span>{product.condition}</span>
               </div>
-
               <h3>{product.title}</h3>
-
-              <div className="location-row">
-                <span>📍 {product.location}</span>
-              </div>
+              <div className="location-row"><span>📍 {product.location}</span></div>
               {product.seller && <div className="location-row"><span>👤 Vendido por {product.seller}</span></div>}
-
               <div className="price-row">
                 <strong>R$ {product.price.toLocaleString('pt-BR')}</strong>
                 <button type="button" onClick={() => openProductDetail(product)}>Ver detalhes</button>

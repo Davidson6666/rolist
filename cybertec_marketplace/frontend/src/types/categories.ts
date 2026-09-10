@@ -63,7 +63,7 @@ export const CATEGORY_FIELDS: Record<string, CategoryField[]> = {
   // Processadores
   'Processadores': [
     { id: 'marca', label: 'Marca', type: 'select', required: true, options: ['Intel', 'AMD'] },
-    { id: 'modelo', label: 'Modelo', type: 'text', required: true, placeholder: 'Ex: Core i7-13700K' },
+    { id: 'modelo', label: 'Modelo', type: 'select', required: true, options: ['Intel Celeron', 'Intel Pentium', 'Intel Core i3', 'Intel Core i5', 'Intel Core i7', 'Intel Core i9', 'AMD Athlon', 'AMD Ryzen 3', 'AMD Ryzen 5', 'AMD Ryzen 7', 'AMD Ryzen 9', 'AMD Threadripper', 'Intel Xeon', 'Outro'] },
     { id: 'nucleos', label: 'Núcleos (cores)', type: 'number', required: true, placeholder: '8' },
     { id: 'threads', label: 'Threads', type: 'number', required: true, placeholder: '16' },
     { id: 'frequencia', label: 'Frequência Base (GHz)', type: 'number', required: false, placeholder: '3.4' },
@@ -167,7 +167,7 @@ export const CATEGORY_FIELDS: Record<string, CategoryField[]> = {
   // Armazenamento
   'SSDs e HDDs': [
     { id: 'tipo', label: 'Tipo', type: 'select', required: true, options: ['SSD SATA', 'SSD NVMe', 'HDD', 'SSHD', 'Cartão de memória'] },
-    { id: 'capacidade', label: 'Capacidade', type: 'select', required: true, options: ['120GB', '240GB', '256GB', '480GB', '500GB', '512GB', '1TB', '2TB', '4TB', '8TB'] },
+    { id: 'capacidade', label: 'Capacidade', type: 'select', required: true, options: ['120GB', '240GB', '256GB', '320GB', '480GB', '500GB', '512GB', '1TB', '2TB', '4TB', '8TB'] },
     { id: 'interface', label: 'Interface', type: 'select', required: false, options: ['SATA III', 'M.2 SATA', 'M.2 NVMe PCIe 3.0', 'M.2 NVMe PCIe 4.0', 'USB'] },
     { id: 'formato', label: 'Formato físico', type: 'select', required: false, options: ['2.5 polegadas', '3.5 polegadas', 'M.2 2280', 'Externo'] },
     { id: 'leitura', label: 'Leitura (MB/s)', type: 'number', required: false, placeholder: 'Ex: 3500' },

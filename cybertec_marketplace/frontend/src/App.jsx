@@ -55,6 +55,7 @@ const plans = [
 
 const SUCCESS_MESSAGE_DURATION = 1200
 const SESSION_COOKIE = 'rolist_session'
+const SESSION_MAX_AGE_SECONDS = 30 * 60
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
 
 const categoryIds = {
@@ -81,14 +82,20 @@ const getSessionCookie = () => {
   if (!cookie) return null
 
   try {
-    return JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('=')))
+    const session = JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('=')))
+    if (!session.expiresAt || session.expiresAt <= Date.now()) {
+      clearSessionCookie()
+      return null
+    }
+    return session
   } catch {
     return null
   }
 }
 
 const setSessionCookie = (user) => {
-  document.cookie = `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(user))}; Max-Age=2592000; Path=/; SameSite=Lax`
+  const session = { ...user, expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 }
+  document.cookie = `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(session))}; Max-Age=${SESSION_MAX_AGE_SECONDS}; Path=/; SameSite=Lax`
 }
 
 const clearSessionCookie = () => {
@@ -484,6 +491,18 @@ function App() {
     document.body.classList.toggle('theme-dark', darkMode)
     window.localStorage.setItem('rolist-theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
+
+  useEffect(() => {
+    if (!loggedUser) return
+    const remaining = Math.max(0, (loggedUser.expiresAt || Date.now() + SESSION_MAX_AGE_SECONDS * 1000) - Date.now())
+    const timer = window.setTimeout(() => {
+      clearSessionCookie()
+      setLoggedUser(null)
+      setProfileMenuOpen(false)
+      setPage('home')
+    }, remaining)
+    return () => window.clearTimeout(timer)
+  }, [loggedUser])
 
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('verify_email')
@@ -2227,6 +2246,56 @@ function App() {
     </main>
   )
 
+  const renderPolicyPage = (policy) => {
+    const pages = {
+      usage: {
+        eyebrow: 'Transparência',
+        title: 'Política de uso',
+        intro: 'Regras para manter a comunidade Rolist segura, clara e útil para compradores e vendedores.',
+        sections: [
+          ['Como o Rolist funciona', 'O Rolist é uma plataforma de anúncios que aproxima compradores e vendedores de hardware. A negociação, o pagamento, a entrega e a retirada são combinados diretamente entre as partes.'],
+          ['Responsabilidades de quem anuncia', 'O vendedor deve informar corretamente o estado do produto, fotos reais, especificações, preço e eventuais defeitos. É proibido publicar itens ilegais, falsificados, roubados ou anúncios enganosos.'],
+          ['Responsabilidades de quem compra', 'Antes de pagar, confirme a identidade do vendedor, as condições do produto, a forma de entrega e a existência de nota fiscal ou garantia. Prefira locais seguros para encontros presenciais.'],
+          ['Moderação', 'Podemos ocultar ou remover anúncios e contas que descumpram estas regras, apresentem risco à comunidade ou violem a legislação aplicável.'],
+        ],
+      },
+      warranty: {
+        eyebrow: 'Compra consciente',
+        title: 'Política de garantia',
+        intro: 'A garantia deve ser informada de forma clara no anúncio e combinada diretamente entre vendedor e comprador.',
+        sections: [
+          ['Garantia do produto', 'O vendedor deve indicar se há garantia de fábrica, garantia própria, nota fiscal e o prazo correspondente. Quando houver garantia contratual, suas condições devem ser entregues por escrito ao comprador.'],
+          ['Responsabilidade do anúncio', 'O Rolist não vende os produtos anunciados e não substitui a garantia do fabricante ou do vendedor. Cada anunciante é responsável pelas informações e condições que oferece.'],
+          ['Antes de concluir', 'Peça número de série quando aplicável, teste o produto e guarde comprovantes da conversa, do pagamento e da entrega. Em itens usados, registre claramente o estado e os defeitos conhecidos.'],
+        ],
+      },
+      returns: {
+        eyebrow: 'Compra consciente',
+        title: 'Política de devolução',
+        intro: 'O processo de devolução é combinado diretamente entre comprador e vendedor, respeitando os direitos previstos em lei.',
+        sections: [
+          ['Compras à distância', 'Em relações de consumo, compras feitas fora do estabelecimento comercial podem ter direito de arrependimento em até 7 dias a partir da assinatura ou do recebimento, conforme o art. 49 do Código de Defesa do Consumidor.'],
+          ['Defeitos ou divergências', 'Se o produto entregue for diferente do anunciado ou apresentar defeito não informado, comunique o vendedor por escrito, reúna provas e busque uma solução antes de escalar a reclamação.'],
+          ['Como solicitar', 'Informe o vendedor com objetividade, apresente fotos ou vídeos quando necessário e combine devolução, frete e reembolso por escrito. O Rolist não retém o pagamento nem realiza a logística da transação.'],
+        ],
+      },
+    }
+    const content = pages[policy]
+    return (
+      <main className="policy-page">
+        <section className="policy-header">
+          <span className="eyebrow">{content.eyebrow}</span>
+          <h1>{content.title}</h1>
+          <p>{content.intro}</p>
+        </section>
+        <div className="policy-content">
+          {content.sections.map(([heading, text]) => <section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}
+          {policy === 'returns' && <p className="policy-note">Esta página resume regras gerais e não substitui orientação jurídica. Para relações de consumo, consulte o <a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank" rel="noreferrer">Código de Defesa do Consumidor</a>.</p>}
+        </div>
+      </main>
+    )
+  }
+
   const renderAuthPage = () => (
     <main className="auth-page">
       <section className="auth-shell">
@@ -2516,9 +2585,23 @@ function App() {
                 ? renderAdmin()
           : page === 'create-listing'
             ? renderCreateListing()
+          : ['usage', 'warranty', 'returns'].includes(page)
+            ? renderPolicyPage(page)
           : ['favorites', 'profile', 'settings', 'purchases', 'sales-history', 'my-products', 'help'].includes(page)
             ? renderUserPage()
             : renderHome()}
+      <footer className="site-footer">
+        <div>
+          <strong>Rolist</strong>
+          <span>Marketplace de hardware entre pessoas.</span>
+        </div>
+        <nav aria-label="Políticas">
+          <AnimatedBorderButton type="button" onClick={() => { setPage('usage'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Política de uso</AnimatedBorderButton>
+          <AnimatedBorderButton type="button" onClick={() => { setPage('warranty'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Garantia</AnimatedBorderButton>
+          <AnimatedBorderButton type="button" onClick={() => { setPage('returns'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Devolução</AnimatedBorderButton>
+        </nav>
+        <small>© {new Date().getFullYear()} Rolist Marketplace</small>
+      </footer>
     </div>
   )
 }

@@ -1171,6 +1171,8 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 .listing-status-action { width: 100%; margin-top: 9px; padding: 9px 12px; border: 1px solid rgba(255, 210, 125, .32); border-radius: var(--radius-sm); background: rgba(255, 202, 104, .08); color: #ffe0a6; font: inherit; font-size: .88rem; font-weight: 750; cursor: pointer; }
 .listing-status-action:hover { background: rgba(255, 202, 104, .16); }
 .listing-status-action.reactivate { border-color: rgba(93, 225, 167, .35); background: rgba(64, 211, 155, .1); color: #99f0d0; }
+.listing-status-action.delete-listing { border-color: rgba(255, 112, 112, .45); background: rgba(255, 80, 80, .09); color: #ffb6b6; }
+.listing-status-action.delete-listing:hover { background: rgba(255, 80, 80, .18); }
 .listing-status-final { margin: 13px 0 0; color: #99f0d0; font-size: .86rem; font-weight: 800; }
 
 .empty-user-state,
@@ -1866,6 +1868,29 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 .favorite-btn.active {
   background: #ffe0e0;
   color: #cf4d5b;
+}
+
+.share-btn {
+  position: absolute;
+  top: 12px;
+  right: 56px;
+  z-index: 3;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.28);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.share-btn:hover {
+  transform: scale(1.08);
+  background: #1ebe5d;
 }
 
 .product-image-wrap img {

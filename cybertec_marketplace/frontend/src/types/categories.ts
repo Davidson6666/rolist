@@ -224,5 +224,6 @@ export const CATEGORY_FIELDS: Record<string, CategoryField[]> = {
 export function getCategoryFields(categoryName: string): CategoryField[] {
   // A marca já é informada no campo principal do anúncio. Não a repetimos
   // nas especificações da categoria.
-  return (CATEGORY_FIELDS[categoryName] || []).filter((field) => field.id !== 'marca');
+  const normalizedCategory = categoryName === 'Computadores' ? 'PCs completos' : categoryName;
+  return (CATEGORY_FIELDS[normalizedCategory] || []).filter((field) => field.id !== 'marca');
 }

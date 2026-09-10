@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
+import { MessageCircle } from 'lucide-react'
 import './App.css'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -19,7 +20,7 @@ const categories = [
   'Fontes',
   'Placas-mãe',
   'SSDs e HDDs',
-  'PCs completos',
+  'Computadores',
   'Webcams',
   'Redes e conectividade',
   'Impressoras',
@@ -60,7 +61,7 @@ const categoryIds = {
   'Processadores': 1, 'Placas de vídeo': 2, 'Memória RAM': 3, 'SSDs e HDDs': 4,
   'Placas-mãe': 5, 'Fontes': 6, 'Notebooks': 8, 'Gabinetes': 9, 'Monitores': 10,
   'Cabos': 11, 'Teclados': 12, 'Mouses': 13, 'Headsets': 14, 'Coolers': 15,
-  'PCs completos': 17, 'Webcams': 18, 'Redes e conectividade': 19,
+  'Computadores': 17, 'Webcams': 18, 'Redes e conectividade': 19,
   'Impressoras': 20, 'Acessórios': 21,
 }
 const categoryNamesById = Object.fromEntries(Object.entries(categoryIds).map(([name, id]) => [id, name]))
@@ -380,7 +381,7 @@ const categoryKeywords = [
   { category: 'Memória RAM', terms: ['memoria ram', 'ram ddr', 'ddr3', 'ddr4', 'ddr5', 'pente de memoria', 'sodimm'] },
   { category: 'SSDs e HDDs', terms: ['ssd', 'hdd', 'hd externo', 'nvme', 'm.2', 'disco rigido', 'hard disk'] },
   { category: 'Processadores', terms: ['processador', 'cpu', 'ryzen', 'core i3', 'core i5', 'core i7', 'core i9', 'pentium', 'celeron', 'xeon'] },
-  { category: 'PCs completos', terms: ['pc gamer', 'computador completo', 'desktop gamer', 'pc montado', 'computador gamer'] },
+  { category: 'Computadores', terms: ['pc gamer', 'computador', 'desktop gamer', 'pc montado', 'computador gamer'] },
   { category: 'Notebooks', terms: ['notebook', 'laptop', 'macbook'] },
   { category: 'Monitores', terms: ['monitor', 'display ultrawide'] },
   { category: 'Fontes', terms: ['fonte', 'psu', '80 plus', 'modular'] },
@@ -612,7 +613,7 @@ function App() {
             condition: conditionFromApi[listing.condicao] || listing.condicao,
             image: listing.foto_principal,
             badge: listing.destacado ? 'Destaque' : 'Sem plano',
-            category: listing.categoria_nome || categoryNamesById[listing.categoria_id] || 'Acessórios',
+            category: categoryNamesById[listing.categoria_id] || listing.categoria_nome || 'Acessórios',
             // A API fornece o autor do anúncio. Enquanto a instância local da
             // API é atualizada, a própria conta autenticada é uma fonte segura
             // para os anúncios que pertencem a ela (mesmo vendedor_id).
@@ -625,6 +626,38 @@ function App() {
       })
       .catch(() => {})
   }, [loggedUser?.id, loggedUser?.name])
+
+  useEffect(() => {
+    const listingId = new URLSearchParams(window.location.search).get('produto')
+    if (!listingId) return
+
+    fetch(`${API_URL}/listings/${listingId}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Anúncio não encontrado.')
+        return response.json()
+      })
+      .then((detail) => {
+        const listing = detail.listing || detail
+        setSelectedProduct({
+          id: listing.id,
+          title: listing.titulo,
+          description: listing.descricao,
+          price: Number(listing.preco),
+          location: listing.localizacao,
+          condition: conditionFromApi[listing.condicao] || listing.condicao,
+          image: detail.fotos?.[0] || listing.foto_principal,
+          images: detail.fotos || (listing.foto_principal ? [listing.foto_principal] : []),
+          category: categoryNamesById[listing.categoria_id] || listing.categoria_nome || 'Acessórios',
+          seller: listing.vendedor_nome,
+          sellerId: listing.vendedor_id,
+          status: listing.status,
+          tier: listing.destacado ? 'gold' : null,
+        })
+        setPage('product-detail')
+        window.history.replaceState({}, '', window.location.pathname)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (page !== 'my-products' || !loggedUser?.id) return
@@ -923,6 +956,22 @@ function App() {
     }
   }
 
+  const shareProduct = async (product) => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?produto=${encodeURIComponent(product.id)}`
+    const text = `Confira este anúncio no Rolist: ${product.title} por R$ ${Number(product.price).toLocaleString('pt-BR')}.`
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: product.title, text, url: shareUrl })
+        return
+      } catch (error) {
+        if (error?.name === 'AbortError') return
+      }
+    }
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${shareUrl}`)}`, '_blank', 'noopener,noreferrer')
+  }
+
   const handleGoogleLogin = () => {
     setAuthError('')
     setAuthSuccess('')
@@ -1219,8 +1268,18 @@ function App() {
         const reactivated = { ...product, status: 'ativo', seller: loggedUser.name, sellerId: loggedUser.id }
         return existing ? current.map((item) => item.id === product.id ? reactivated : item) : [reactivated, ...current]
       })
+      if (status === 'removido') {
+        setMyListings((current) => current.filter((item) => item.id !== product.id))
+        setPublishedListings((current) => current.filter((item) => item.id !== product.id))
+      }
     } catch (error) {
       window.alert(error.message || 'Não foi possível atualizar o anúncio.')
+    }
+  }
+
+  const removeMyListing = (product) => {
+    if (window.confirm(`Excluir o anúncio “${product.title}”? Esta ação não poderá ser desfeita.`)) {
+      updateMyListingStatus(product, 'removido')
     }
   }
 
@@ -1570,6 +1629,15 @@ function App() {
                 onClick={() => handleToggleFavorite(product.id)}
               >
                 {favoriteProducts.includes(product.id) ? '♥' : '♡'}
+              </AnimatedBorderButton>
+              <AnimatedBorderButton
+                className="share-btn"
+                type="button"
+                aria-label={`Compartilhar ${product.title} no WhatsApp`}
+                title="Compartilhar no WhatsApp"
+                onClick={() => shareProduct(product)}
+              >
+                <MessageCircle size={18} aria-hidden="true" />
               </AnimatedBorderButton>
               <img src={product.image} alt={product.title} />
             </div>
@@ -1927,6 +1995,15 @@ function App() {
                       aria-label={`Remover ${product.title} dos favoritos`}
                       onClick={() => handleToggleFavorite(product.id)}
                     >♥</AnimatedBorderButton>
+                    <AnimatedBorderButton
+                      className="share-btn"
+                      type="button"
+                      aria-label={`Compartilhar ${product.title} no WhatsApp`}
+                      title="Compartilhar no WhatsApp"
+                      onClick={() => shareProduct(product)}
+                    >
+                      <MessageCircle size={18} aria-hidden="true" />
+                    </AnimatedBorderButton>
                     <img src={product.image} alt={product.title} />
                   </div>
                   <div className="product-body">
@@ -1962,6 +2039,15 @@ function App() {
               {ownProducts.map((product) => (
                 <article key={product.id} className="product-card">
                   <div className="product-image-wrap">
+                    <AnimatedBorderButton
+                      className="share-btn"
+                      type="button"
+                      aria-label={`Compartilhar ${product.title} no WhatsApp`}
+                      title="Compartilhar no WhatsApp"
+                      onClick={() => shareProduct(product)}
+                    >
+                      <MessageCircle size={18} aria-hidden="true" />
+                    </AnimatedBorderButton>
                     {product.image && <img src={product.image} alt={product.title} />}
                   </div>
                   <div className="product-body">
@@ -1975,6 +2061,7 @@ function App() {
                     {product.status === 'ativo' && <AnimatedBorderButton className="sell-from-card" type="button" onClick={() => openSaleFromMyProducts(product)}>✓ Confirmar venda</AnimatedBorderButton>}
                     {product.status === 'ativo' && <AnimatedBorderButton className="listing-status-action" type="button" onClick={() => updateMyListingStatus(product, 'pausado')}>❚❚ Pausar anúncio</AnimatedBorderButton>}
                     {product.status === 'pausado' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>▶ Reativar anúncio</AnimatedBorderButton>}
+                    {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}>✕ Excluir anúncio</AnimatedBorderButton>}
                     {product.status === 'vendido' && <p className="listing-status-final">✓ Venda concluída</p>}
                   </div>
                 </article>

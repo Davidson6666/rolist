@@ -31,6 +31,24 @@ export const initializeDatabase = async () => {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
 
+  await database.query(`CREATE TABLE IF NOT EXISTS plan_payment_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id INTEGER NOT NULL REFERENCES plans(id),
+    listing_id UUID REFERENCES listings(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'pendente'
+      CHECK (status IN ('pendente', 'aprovado', 'recusado')),
+    analisado_por UUID REFERENCES users(id) ON DELETE SET NULL,
+    motivo_recusa TEXT,
+    analisado_em TIMESTAMPTZ,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await database.query('ALTER TABLE plan_payment_requests ALTER COLUMN listing_id DROP NOT NULL');
+  await database.query(`CREATE INDEX IF NOT EXISTS idx_plan_payment_requests_status
+    ON plan_payment_requests(status, criado_em ASC)`);
+  await database.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_plan_payment_requests_pending_listing
+    ON plan_payment_requests(listing_id) WHERE status = 'pendente'`);
+
   // A conta administrativa é mantida fora do código-fonte: e-mail e senha
   // vêm exclusivamente do .env. A operação é idempotente e também promove
   // uma conta já existente com esse e-mail.

@@ -273,6 +273,24 @@ CREATE INDEX IF NOT EXISTS idx_subscriptions_vendedor ON subscriptions(vendedor_
 CREATE INDEX IF NOT EXISTS idx_subscriptions_expirando
   ON subscriptions(data_expiracao) WHERE status = 'ativa';
 
+-- Solicitações de plano pagas por link externo e conferidas manualmente pelo admin.
+CREATE TABLE IF NOT EXISTS plan_payment_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan_id INTEGER NOT NULL REFERENCES plans(id),
+  listing_id UUID REFERENCES listings(id) ON DELETE CASCADE,
+  status VARCHAR(20) NOT NULL DEFAULT 'pendente'
+    CHECK (status IN ('pendente', 'aprovado', 'recusado')),
+  analisado_por UUID REFERENCES users(id) ON DELETE SET NULL,
+  motivo_recusa TEXT,
+  analisado_em TIMESTAMPTZ,
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_plan_payment_requests_status
+  ON plan_payment_requests(status, criado_em ASC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_plan_payment_requests_pending_listing
+  ON plan_payment_requests(listing_id) WHERE status = 'pendente';
+
 CREATE TABLE IF NOT EXISTS earnings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tipo VARCHAR(50) NOT NULL, -- 'plano_destaque', 'comissao_venda', etc.

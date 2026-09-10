@@ -13,6 +13,9 @@ import {
   listSales,
   listAllListings,
   updateListingStatus,
+  listPlanPaymentRequests,
+  approvePlanPaymentRequest,
+  rejectPlanPaymentRequest,
 } from '../controllers/adminController';
 import { authenticateToken } from '../middlewares/auth';
 import { requireAdmin } from '../middlewares/requireAdmin';
@@ -24,6 +27,9 @@ router.use(authenticateToken, requireAdmin);
 router.get('/stats', getStats);
 router.get('/logs', listAdminLogs);
 router.get('/sales', listSales);
+router.get('/plan-payments', listPlanPaymentRequests);
+router.put('/plan-payments/:requestId/approve', approvePlanPaymentRequest);
+router.put('/plan-payments/:requestId/reject', rejectPlanPaymentRequest);
 
 router.get('/listings/pending', listPendingListings);
 router.get('/listings', listAllListings);

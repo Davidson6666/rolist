@@ -370,3 +370,117 @@ export const listSales = async (_req: Request, res: Response) => {
     return res.status(500).json({ error: 'Erro ao listar vendas' });
   }
 };
+
+// ---------- Pagamentos de planos ----------
+
+export const listPlanPaymentRequests = async (_req: Request, res: Response) => {
+  try {
+    const result = await database.query(
+      `SELECT r.*, u.nome AS usuario_nome, u.email AS usuario_email,
+              p.nome AS plano_nome, p.preco_reais, p.duracao_dias,
+              l.titulo AS anuncio_titulo
+       FROM plan_payment_requests r
+       JOIN users u ON u.id = r.usuario_id
+       JOIN plans p ON p.id = r.plan_id
+       LEFT JOIN listings l ON l.id = r.listing_id
+       WHERE r.status = 'pendente'
+       ORDER BY r.criado_em ASC`
+    );
+    return res.json(result.rows);
+  } catch (error) {
+    console.error('Erro ao listar pagamentos de planos:', error);
+    return res.status(500).json({ error: 'Erro ao listar pagamentos de planos' });
+  }
+};
+
+export const approvePlanPaymentRequest = async (req: Request, res: Response) => {
+  try {
+    const { requestId } = req.params;
+    const adminId = req.user?.id;
+    const request = await database.query(
+      `UPDATE plan_payment_requests SET status = 'aprovado', analisado_por = $2, analisado_em = NOW()
+       WHERE id = $1 AND status = 'pendente'
+       RETURNING usuario_id, plan_id, listing_id`,
+      [requestId, adminId]
+    );
+    if (request.rows.length === 0) {
+      return res.status(404).json({ error: 'Solicitação pendente não encontrada' });
+    }
+
+    const payment = request.rows[0];
+    const planResult = await database.query(
+      'SELECT nome, preco_reais, duracao_dias FROM plans WHERE id = $1',
+      [payment.plan_id]
+    );
+    if (planResult.rows.length === 0) return res.status(400).json({ error: 'Plano não encontrado' });
+
+    const plan = planResult.rows[0];
+    if (!payment.listing_id) {
+      await registrarLog(adminId, 'aprovar_pagamento_plano', 'plan_payment_request', requestId, { planId: payment.plan_id });
+      await notify({
+        usuarioId: payment.usuario_id,
+        tipo: 'sistema',
+        titulo: 'Seu pagamento foi aprovado',
+        mensagem: `O plano ${plan.nome} está disponível. Agora escolha o produto que receberá o destaque.`,
+      });
+      return res.json({ success: true, aguarda_escolha_do_anuncio: true });
+    }
+
+    const dataExpiracao = new Date(Date.now() + Number(plan.duracao_dias) * 24 * 60 * 60 * 1000);
+    await database.query(
+      `INSERT INTO subscriptions (vendedor_id, listing_id, plan_id, status, data_expiracao)
+       VALUES ($1, $2, $3, 'ativa', $4)`,
+      [payment.usuario_id, payment.listing_id, payment.plan_id, dataExpiracao]
+    );
+    await database.query(
+      'UPDATE listings SET destacado = TRUE, destaque_expira_em = $2 WHERE id = $1',
+      [payment.listing_id, dataExpiracao]
+    );
+    await database.query(
+      `INSERT INTO earnings (tipo, usuario_id, valor, reference_id)
+       VALUES ('plano_destaque', $1, $2, $3)`,
+      [payment.usuario_id, plan.preco_reais, requestId]
+    );
+    await registrarLog(adminId, 'aprovar_pagamento_plano', 'plan_payment_request', requestId, { listingId: payment.listing_id, planId: payment.plan_id });
+    await notify({
+      usuarioId: payment.usuario_id,
+      tipo: 'destaque_ativado',
+      titulo: 'Seu plano foi aprovado',
+      mensagem: `O plano ${plan.nome} já está ativo no anúncio selecionado.`,
+      referenciaId: payment.listing_id,
+    });
+    return res.json({ success: true, data_expiracao: dataExpiracao });
+  } catch (error) {
+    console.error('Erro ao aprovar pagamento de plano:', error);
+    return res.status(400).json({ error: 'Erro ao aprovar pagamento de plano' });
+  }
+};
+
+export const rejectPlanPaymentRequest = async (req: Request, res: Response) => {
+  try {
+    const { requestId } = req.params;
+    const { motivo } = req.body;
+    const adminId = req.user?.id;
+    const result = await database.query(
+      `UPDATE plan_payment_requests
+       SET status = 'recusado', analisado_por = $2, analisado_em = NOW(), motivo_recusa = $3
+       WHERE id = $1 AND status = 'pendente'
+       RETURNING usuario_id, listing_id`,
+      [requestId, adminId, motivo || null]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Solicitação pendente não encontrada' });
+
+    await registrarLog(adminId, 'recusar_pagamento_plano', 'plan_payment_request', requestId, { motivo });
+    await notify({
+      usuarioId: result.rows[0].usuario_id,
+      tipo: 'sistema',
+      titulo: 'Pagamento do plano não aprovado',
+      mensagem: motivo || 'Não foi possível confirmar o pagamento. Entre em contato com o suporte se precisar.',
+      referenciaId: result.rows[0].listing_id,
+    });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao recusar pagamento de plano:', error);
+    return res.status(400).json({ error: 'Erro ao recusar pagamento de plano' });
+  }
+};

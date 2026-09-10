@@ -17,6 +17,7 @@ import uploadRoutes from './routes/uploads';
 import analyticsRoutes from './routes/analytics';
 import salesRoutes from './routes/sales';
 import profileRoutes from './routes/profile';
+import planPaymentRoutes from './routes/planPayments';
 
 const app: Express = express();
 const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
@@ -73,6 +74,7 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/plan-payments', planPaymentRoutes);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {

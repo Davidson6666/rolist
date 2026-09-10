@@ -410,6 +410,7 @@ function App() {
   const [maxPrice, setMaxPrice] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [sortBy, setSortBy] = useState('relevance')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [catalogPage, setCatalogPage] = useState(1)
   const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem('rolist-theme') === 'dark')
   const [authMode, setAuthMode] = useState('login')
@@ -562,9 +563,8 @@ function App() {
 
   useEffect(() => { setCatalogPage(1) }, [searchTerm, selectedCategory, selectedCondition, maxPrice, sortBy])
 
-  const featuredProducts = allProducts.filter((product) => product.tier)
-  const carouselProducts = featuredProducts.length ? featuredProducts : allProducts
-  const featuredProduct = carouselProducts[featuredIndex % carouselProducts.length]
+  const carouselProducts = allProducts.filter((product) => product.tier === 'gold' || product.tier === 'diamond')
+  const featuredProduct = carouselProducts.length ? carouselProducts[featuredIndex % carouselProducts.length] : null
 
   useEffect(() => {
     const carouselTimer = window.setInterval(() => {
@@ -1471,11 +1471,20 @@ function App() {
           <span className="eyebrow">Anúncios em destaque</span>
           <h2>Produtos recomendados</h2>
         </div>
+        <AnimatedBorderButton
+          type="button"
+          className="filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="catalog-filters"
+          onClick={() => setFiltersOpen((current) => !current)}
+        >
+          {filtersOpen ? 'Ocultar filtros' : 'Filtrar anúncios'}
+        </AnimatedBorderButton>
         <span className="results-count">{sortedProducts.length} anúncios</span>
       </section>
 
-      <section className="catalog-layout">
-        <aside className="filter-panel">
+      <section className={`catalog-layout${filtersOpen ? ' filters-open' : ''}`}>
+        {filtersOpen && <aside id="catalog-filters" className="filter-panel">
           <div className="filter-heading">
             <h3>Filtrar anúncios</h3>
             <AnimatedBorderButton
@@ -1546,7 +1555,7 @@ function App() {
               <option value="name">Nome: A–Z</option>
             </select>
           </div>
-        </aside>
+        </aside>}
 
         <div className="product-grid">
         {paginatedProducts.length ? paginatedProducts.map((product) => (
@@ -2312,9 +2321,18 @@ function App() {
     <div className="marketplace-shell">
       <header className="topbar">
         <div className="brand-wrap">
-          <div className="brand-mark">
+          <AnimatedBorderButton
+            type="button"
+            className="brand-mark"
+            aria-label="Voltar para a tela inicial"
+            onClick={() => {
+              setPage('home')
+              setProfileMenuOpen(false)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
             <img src="/rolist-logo.jpeg" alt="Rolist — Tecnologia em movimento" />
-          </div>
+          </AnimatedBorderButton>
         </div>
 
         <nav className="topnav">

@@ -97,8 +97,7 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 16px 22px;
-  position: sticky;
-  top: 14px;
+  position: static;
   z-index: 15;
   backdrop-filter: blur(18px);
   box-shadow: var(--shadow-soft);
@@ -1643,9 +1642,25 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 
 .catalog-layout {
   display: grid;
-  grid-template-columns: 218px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   align-items: start;
+}
+
+.catalog-layout.filters-open {
+  grid-template-columns: 218px minmax(0, 1fr);
+}
+
+.filters-toggle {
+  margin-left: auto;
+  transform: translateY(-10px);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .filter-panel {

@@ -488,6 +488,7 @@ function App() {
   const [selectedPlanListing, setSelectedPlanListing] = useState(null)
   const [remainingPaymentSeconds, setRemainingPaymentSeconds] = useState(7 * 60)
   const [paymentError, setPaymentError] = useState('')
+  const [approvedPlanPayments, setApprovedPlanPayments] = useState([])
 
   useEffect(() => {
     document.body.classList.toggle('theme-dark', darkMode)
@@ -681,7 +682,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!['my-products', 'payment'].includes(page) || !loggedUser?.id) return
+    if (!['my-products', 'payment', 'plans'].includes(page) || !loggedUser?.id) return
 
     // Esta rota retorna todos os anúncios da própria conta, inclusive os já
     // vendidos, sem depender do catálogo público (que mostra só os ativos).
@@ -705,6 +706,14 @@ function App() {
       }))))
       .catch(() => setMyListings([]))
   }, [page, loggedUser?.id, loggedUser?.token])
+
+  useEffect(() => {
+    if (!loggedUser?.token) return
+    fetch(`${API_URL}/plan-payments/mine`, { headers: { Authorization: `Bearer ${loggedUser.token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then(setApprovedPlanPayments)
+      .catch(() => setApprovedPlanPayments([]))
+  }, [loggedUser?.token, page])
 
   const loadSalesHistory = async () => {
     if (!loggedUser?.token) return
@@ -1274,6 +1283,22 @@ function App() {
     if (published) await submitPlanPaymentRequest(published.id)
   }
 
+  const applyApprovedPlanToListing = async (requestId, listing) => {
+    try {
+      const response = await fetch(`${API_URL}/plan-payments/${requestId}/listing`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loggedUser.token}` },
+        body: JSON.stringify({ listing_id: listing.id }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Não foi possível aplicar o plano.')
+      setApprovedPlanPayments((current) => current.filter((item) => item.id !== requestId))
+      setPaymentError('Plano aplicado ao seu anúncio com sucesso.')
+    } catch (error) {
+      setPaymentError(error.message || 'Não foi possível aplicar o plano.')
+    }
+  }
+
   const handleNoPlanSelection = async () => {
     const published = await publishListingForTest()
     if (published) setListingPlanDeclined(true)
@@ -1823,7 +1848,7 @@ function App() {
         {adminSection === 'overview' && <section className="admin-stats">
           {[['Visitas hoje', stats.visitas_hoje], ['Visitantes totais', stats.visitas_total], ['Usuários ativos', stats.usuarios_ativos], ['Anúncios ativos', stats.anuncios_ativos], ['Pendentes', stats.anuncios_pendentes], ['Denúncias pendentes', stats.denuncias_pendentes], ['Vendas do mês', stats.vendas_mes_atual], ['Receita de planos', `R$ ${Number(stats.receita_mes_atual || 0).toLocaleString('pt-BR')}`]].map(([label, value]) => <article key={label}><span>{label}</span><strong>{value ?? 0}</strong></article>)}
         </section>}
-        {adminSection === 'payments' && <section className="admin-panel"><h2>Pagamentos de planos pendentes</h2>{!adminData.planPayments.length ? <p>Nenhum pagamento aguardando conferência.</p> : adminData.planPayments.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.plano_nome} · R$ {Number(item.preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong><span>{item.usuario_nome} ({item.usuario_email}) · anúncio: {item.anuncio_titulo}</span><small>Solicitado em {new Date(item.criado_em).toLocaleString('pt-BR')}</small></div><div className="admin-actions"><AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/plan-payments/${item.id}/approve`)}>Aprovar pagamento</AnimatedBorderButton><AnimatedBorderButton className="danger-btn" onClick={() => { const motivo = window.prompt('Motivo da recusa (opcional):'); if (motivo !== null) runAdminAction(`/admin/plan-payments/${item.id}/reject`, 'PUT', { motivo }) }}>Recusar</AnimatedBorderButton></div></div>)}</section>}
+        {adminSection === 'payments' && <section className="admin-panel"><h2>Pagamentos de planos pendentes</h2>{!adminData.planPayments.length ? <p>Nenhum pagamento aguardando conferência.</p> : adminData.planPayments.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.plano_nome} · R$ {Number(item.preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong><span>{item.usuario_nome} ({item.usuario_email}) · {item.anuncio_titulo ? `anúncio: ${item.anuncio_titulo}` : 'produto será escolhido após a aprovação'}</span><small>Solicitado em {new Date(item.criado_em).toLocaleString('pt-BR')}</small></div><div className="admin-actions"><AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/plan-payments/${item.id}/approve`)}>Aprovar pagamento</AnimatedBorderButton><AnimatedBorderButton className="danger-btn" onClick={() => { const motivo = window.prompt('Motivo da recusa (opcional):'); if (motivo !== null) runAdminAction(`/admin/plan-payments/${item.id}/reject`, 'PUT', { motivo }) }}>Recusar</AnimatedBorderButton></div></div>)}</section>}
         {adminSection === 'listings' && <section className="admin-panel"><h2>Todos os anúncios</h2>{!adminData.listings.length ? <p>Nenhum anúncio cadastrado.</p> : adminData.listings.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.titulo}</strong><span>{item.vendedor_nome} · R$ {Number(item.preco).toLocaleString('pt-BR')} · {item.status}</span></div><div className="admin-actions">{item.status === 'pendente_aprovacao' && <><AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/listings/${item.id}/approve`)}>Aprovar</AnimatedBorderButton><AnimatedBorderButton className="danger-btn" onClick={() => { const motivo = window.prompt('Motivo da rejeição:'); if (motivo !== null) runAdminAction(`/admin/listings/${item.id}/reject`, 'PUT', { motivo }) }}>Rejeitar</AnimatedBorderButton></>}{item.status === 'ativo' && <AnimatedBorderButton className="ghost-btn" onClick={() => runAdminAction(`/admin/listings/${item.id}/status`, 'PUT', { status: 'pausado' })}>Pausar</AnimatedBorderButton>}{item.status === 'pausado' && <AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/listings/${item.id}/status`, 'PUT', { status: 'ativo' })}>Reativar</AnimatedBorderButton>}{!['removido', 'vendido'].includes(item.status) && <AnimatedBorderButton className="danger-btn" onClick={() => { if (window.confirm(`Remover o anúncio “${item.titulo}”?`)) runAdminAction(`/admin/listings/${item.id}/status`, 'PUT', { status: 'removido' }) }}>Remover</AnimatedBorderButton>}</div></div>)}</section>}
         {adminSection === 'users' && <section className="admin-panel"><div className="admin-panel-heading"><h2>Usuários cadastrados</h2>{blockedUsersCount > 0 && <AnimatedBorderButton className="link-button" type="button" onClick={() => setShowBlockedUsers((current) => !current)}>{showBlockedUsers ? 'Ocultar bloqueados' : `Ver bloqueados (${blockedUsersCount})`}</AnimatedBorderButton>}</div>{!visibleAdminUsers.length ? <p>Nenhum usuário ativo encontrado.</p> : visibleAdminUsers.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.nome} {item.admin && <em>Admin</em>}</strong><span>{item.email} · {item.email_verificado ? 'E-mail confirmado' : 'E-mail pendente'}</span></div><div className="admin-actions">{item.banido ? <AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/users/${item.id}/unban`)}>Desbanir</AnimatedBorderButton> : <AnimatedBorderButton className="danger-btn" disabled={item.id === loggedUser.id} onClick={() => { const motivo = window.prompt('Motivo do banimento:'); if (motivo !== null) runAdminAction(`/admin/users/${item.id}/ban`, 'PUT', { motivo }) }}>Banir</AnimatedBorderButton>}</div></div>)}</section>}
         {adminSection === 'reports' && <section className="admin-panel"><h2>Denúncias</h2>{!adminData.reports.length ? <p>Nenhuma denúncia registrada.</p> : adminData.reports.map((item) => <div className="admin-row" key={item.id}><div><strong>{item.motivo}</strong><span>Por {item.reportado_por_nome} · {item.status}</span><small>{item.descricao}</small></div><div className="admin-actions"><AnimatedBorderButton className="ghost-btn" onClick={() => runAdminAction(`/admin/reports/${item.id}`, 'PUT', { status: 'em_analise' })}>Analisar</AnimatedBorderButton><AnimatedBorderButton className="primary-btn" onClick={() => runAdminAction(`/admin/reports/${item.id}`, 'PUT', { status: 'resolvido' })}>Resolver</AnimatedBorderButton></div></div>)}</section>}
@@ -2252,8 +2277,6 @@ function App() {
   }
 
   const renderPaymentPage = () => {
-    const availableListings = myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status))
-
     if (!pendingPlan && paymentStatus !== 'submitted') {
       return (
         <main className="listing-page">
@@ -2267,51 +2290,14 @@ function App() {
       )
     }
 
-    if (paymentStatus === 'choose-listing') {
-      return (
-        <main className="listing-page">
-          <section className="payment-waiting payment-listing-selection">
-            <span className="eyebrow">Última etapa</span>
-            <h2>Em qual produto quer usar o plano {pendingPlan?.name}?</h2>
-            <p>Escolha um anúncio. O destaque só será aplicado depois que o pagamento for validado.</p>
-            {availableListings.length ? (
-              <div className="payment-listing-options">
-                {availableListings.map((listing) => (
-                  <AnimatedBorderButton
-                    key={listing.id}
-                    type="button"
-                    className="payment-listing-option"
-                    onClick={() => { setSelectedPlanListing(listing); submitPlanPaymentRequest(listing.id) }}
-                  >
-                    <strong>{listing.title}</strong>
-                    <span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span>
-                  </AnimatedBorderButton>
-                ))}
-              </div>
-            ) : (
-              <div className="payment-empty-state">
-                <p>Você ainda não tem um produto disponível para destacar.</p>
-                <AnimatedBorderButton className="primary-btn" type="button" onClick={openListingForm}>Anunciar um produto</AnimatedBorderButton>
-              </div>
-            )}
-            {paymentError && <p className="form-message error">{paymentError}</p>}
-          </section>
-        </main>
-      )
-    }
-
     if (paymentStatus === 'submitted') {
       return (
         <main className="listing-page">
           <section className="payment-waiting">
             <span className="success-mark">✓</span>
-            <h2>Pedido de confirmação recebido</h2>
-            <p>
-              {selectedPlanListing
-                ? `O plano ${pendingPlan?.name} ficará reservado para “${selectedPlanListing.title}”.`
-                : 'Seu produto continuará vinculado ao plano escolhido.'} O destaque será liberado somente após a confirmação real do pagamento.
-            </p>
-            <AnimatedBorderButton className="primary-btn" type="button" onClick={() => setPage('my-products')}>Ver meus produtos</AnimatedBorderButton>
+            <h2>Seu pagamento está sendo analisado</h2>
+            <p>Vamos conferir o recebimento no Nubank. Quando for aprovado, você receberá uma notificação para escolher o produto que receberá o destaque.</p>
+            <AnimatedBorderButton className="primary-btn" type="button" onClick={() => setPage('home')}>Voltar para início</AnimatedBorderButton>
           </section>
         </main>
       )
@@ -2330,7 +2316,7 @@ function App() {
           </div>
           <div className="payment-actions">
             <AnimatedBorderButton className="primary-btn" type="button" onClick={() => window.open(pendingPlan.paymentUrl, '_blank', 'noopener,noreferrer')}>Abrir Nubank novamente</AnimatedBorderButton>
-            <AnimatedBorderButton className="ghost-btn" type="button" onClick={() => setPaymentStatus('choose-listing')}>Já fiz o pagamento</AnimatedBorderButton>
+            <AnimatedBorderButton className="ghost-btn" type="button" onClick={() => submitPlanPaymentRequest()}>Já fiz o pagamento</AnimatedBorderButton>
             <AnimatedBorderButton className="listing-no-plan" type="button" onClick={cancelPlanPurchase}>Sair sem pagar</AnimatedBorderButton>
           </div>
           {paymentError && <p className="form-message error">{paymentError}</p>}
@@ -2353,6 +2339,17 @@ function App() {
         </div>
 
       </section>
+
+      {approvedPlanPayments.length > 0 && <section className="payment-waiting payment-listing-selection">
+        <span className="eyebrow">Pagamento aprovado</span>
+        <h2>Escolha o produto que receberá seu plano</h2>
+        <p>Agora que o pagamento foi confirmado, selecione um anúncio para aplicar o destaque.</p>
+        {approvedPlanPayments.map((payment) => <div key={payment.id} className="payment-listing-options">
+          <strong>Plano {payment.plano_nome}</strong>
+          {myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status)).map((listing) => <AnimatedBorderButton key={listing.id} type="button" className="payment-listing-option" onClick={() => applyApprovedPlanToListing(payment.id, listing)}><strong>{listing.title}</strong><span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span></AnimatedBorderButton>)}
+        </div>)}
+        {paymentError && <p className={`form-message ${paymentError.startsWith('Plano aplicado') ? 'success' : 'error'}`}>{paymentError}</p>}
+      </section>}
 
       <TimelineContent as="section" timelineRef={plansTimelineRef} animationNum={2} className="plans-grid plans-page-grid pricing-showcase">
         {plans.map((plan, index) => (

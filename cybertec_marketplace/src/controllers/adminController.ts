@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import database from '../config/database';
 import { notify } from '../services/notificationService';
+import { sendWhatsAppToUser } from '../services/whatsAppService';
 
 async function registrarLog(adminId: string | undefined, acao: string, entidade: string, entidadeId?: string, detalhes?: any) {
   try {
@@ -423,6 +424,7 @@ export const approvePlanPaymentRequest = async (req: Request, res: Response) => 
         titulo: 'Seu pagamento foi aprovado',
         mensagem: `O plano ${plan.nome} está disponível. Agora escolha o produto que receberá o destaque.`,
       });
+      void sendWhatsAppToUser(payment.usuario_id, `Seu pagamento do plano ${plan.nome} foi aprovado no Rolist. Agora escolha o produto que receberá o destaque.`);
       return res.json({ success: true, aguarda_escolha_do_anuncio: true });
     }
 
@@ -449,6 +451,7 @@ export const approvePlanPaymentRequest = async (req: Request, res: Response) => 
       mensagem: `O plano ${plan.nome} já está ativo no anúncio selecionado.`,
       referenciaId: payment.listing_id,
     });
+    void sendWhatsAppToUser(payment.usuario_id, `Seu plano ${plan.nome} foi aprovado e já está ativo no anúncio selecionado.`);
     return res.json({ success: true, data_expiracao: dataExpiracao });
   } catch (error) {
     console.error('Erro ao aprovar pagamento de plano:', error);
@@ -478,6 +481,7 @@ export const rejectPlanPaymentRequest = async (req: Request, res: Response) => {
       mensagem: motivo || 'Não foi possível confirmar o pagamento. Entre em contato com o suporte se precisar.',
       referenciaId: result.rows[0].listing_id,
     });
+    void sendWhatsAppToUser(result.rows[0].usuario_id, `O pagamento do seu plano no Rolist não foi aprovado. ${motivo || 'Entre em contato com o suporte se precisar.'}`);
     return res.json({ success: true });
   } catch (error) {
     console.error('Erro ao recusar pagamento de plano:', error);

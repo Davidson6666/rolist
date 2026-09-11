@@ -42,6 +42,10 @@ export const env = {
   AWS_SES_USERNAME: process.env.AWS_SES_USERNAME || '',
   AWS_SES_PASSWORD: process.env.AWS_SES_PASSWORD || '',
   AWS_SES_FROM_EMAIL: process.env.AWS_SES_FROM_EMAIL || '',
+  TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID || '',
+  TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN || '',
+  TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM || '',
+  WHATSAPP_ADMIN_PHONE: process.env.WHATSAPP_ADMIN_PHONE || '',
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
 } as const;

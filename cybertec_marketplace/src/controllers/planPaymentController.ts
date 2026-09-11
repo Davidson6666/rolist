@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import database from '../config/database';
+import { sendWhatsAppToAdmin } from '../services/whatsAppService';
 
 /** Cria uma solicitação para conferência manual do pagamento do plano. */
 export const createPlanPaymentRequest = async (req: Request, res: Response) => {
@@ -11,7 +12,7 @@ export const createPlanPaymentRequest = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'plan_name inválido' });
     }
 
-    const validation = await database.query('SELECT id AS plan_id FROM plans WHERE nome = $1 AND ativo = TRUE', [plan_name.trim()]);
+    const validation = await database.query('SELECT id AS plan_id, preco_reais FROM plans WHERE nome = $1 AND ativo = TRUE', [plan_name.trim()]);
     if (validation.rows.length === 0) {
       return res.status(400).json({ error: 'Plano inválido para esta solicitação' });
     }
@@ -37,6 +38,14 @@ export const createPlanPaymentRequest = async (req: Request, res: Response) => {
        VALUES ($1, $2, $3)
        RETURNING id, status, criado_em`,
       [userId, validation.rows[0].plan_id, listing_id]
+    );
+    const user = await database.query('SELECT nome, telefone FROM users WHERE id = $1', [userId]);
+    const listing = listing_id
+      ? await database.query('SELECT titulo FROM listings WHERE id = $1', [listing_id])
+      : null;
+    const requester = user.rows[0];
+    void sendWhatsAppToAdmin(
+      `Rolist: nova solicitação de pagamento.\nUsuário: ${requester?.nome || 'Não identificado'}\nTelefone: ${requester?.telefone || 'Não informado'}\nPlano: ${plan_name.trim()} — R$ ${Number(validation.rows[0].preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\nProduto: ${listing?.rows[0]?.titulo || 'Será escolhido após aprovação'}\nConfira e aprove ou recuse no painel administrativo.`
     );
     return res.status(201).json({ request: result.rows[0] });
   } catch (error) {

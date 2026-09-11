@@ -7,6 +7,7 @@ import { createHash, randomBytes } from 'crypto';
 import { isValidCPF, isValidEmail, isValidPhone, sanitizeInput } from '../utils/errors';
 import { env } from '../config/env';
 import { sendVerificationEmail } from '../services/emailService';
+import { sendWhatsApp } from '../services/whatsAppService';
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -47,6 +48,11 @@ export const register = async (req: Request, res: Response) => {
     );
 
     const user = result.rows[0];
+
+    void sendWhatsApp(
+      normalizedPhone,
+      `Olá, ${user.nome}! Seu cadastro no Rolist foi realizado com sucesso. Bem-vindo(a)!`
+    );
 
     if (env.EMAIL_VERIFICATION_REQUIRED) {
       const rawToken = randomBytes(32).toString('hex');
@@ -106,6 +112,10 @@ export const login = async (req: Request, res: Response) => {
 
     // Gera token
     const token = generateToken(user.id);
+    void sendWhatsApp(
+      user.telefone || '',
+      `Olá, ${user.nome}! Seu login no Rolist foi realizado com sucesso.`
+    );
 
     return res.json({
       token,

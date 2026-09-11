@@ -479,16 +479,17 @@ function App() {
   const [conversationMessages, setConversationMessages] = useState([])
   const [chatText, setChatText] = useState('')
   const [adminSection, setAdminSection] = useState('overview')
-  const [showBlockedUsers, setShowBlockedUsers] = useState(false)
-  const [adminData, setAdminData] = useState({ stats: null, listings: [], pending: [], users: [], reports: [], logs: [], sales: [], planPayments: [] })
-  const [adminLoading, setAdminLoading] = useState(false)
-  const [adminError, setAdminError] = useState('')
-  const [paymentStatus, setPaymentStatus] = useState('idle')
-  const [pendingPlan, setPendingPlan] = useState(null)
-  const [selectedPlanListing, setSelectedPlanListing] = useState(null)
-  const [remainingPaymentSeconds, setRemainingPaymentSeconds] = useState(7 * 60)
-  const [paymentError, setPaymentError] = useState('')
-  const [approvedPlanPayments, setApprovedPlanPayments] = useState([])
+    const [showBlockedUsers, setShowBlockedUsers] = useState(false)
+    const [adminData, setAdminData] = useState({ stats: null, listings: [], pending: [], users: [], reports: [], logs: [], sales: [], planPayments: [] })
+    const [adminLoading, setAdminLoading] = useState(false)
+    const [adminError, setAdminError] = useState('')
+    const [adminNotifications, setAdminNotifications] = useState([])
+    const [paymentStatus, setPaymentStatus] = useState('idle')
+    const [pendingPlan, setPendingPlan] = useState(null)
+    const [selectedPlanListing, setSelectedPlanListing] = useState(null)
+    const [remainingPaymentSeconds, setRemainingPaymentSeconds] = useState(7 * 60)
+    const [paymentError, setPaymentError] = useState('')
+    const [approvedPlanPayments, setApprovedPlanPayments] = useState([])
 
   useEffect(() => {
     document.body.classList.toggle('theme-dark', darkMode)
@@ -738,11 +739,34 @@ function App() {
   }
 
   useEffect(() => {
-    if (!loggedUser?.token) return
-    loadConversations().catch(() => {})
-    const timer = window.setInterval(() => loadConversations().catch(() => {}), 20000)
-    return () => window.clearInterval(timer)
-  }, [loggedUser?.token])
+      if (!loggedUser?.token) return
+      loadConversations().catch(() => {})
+      const timer = window.setInterval(() => loadConversations().catch(() => {}), 20000)
+      return () => window.clearInterval(timer)
+    }, [loggedUser?.token])
+
+    // Carrega notificações do admin (solicitações de plano pendentes)
+    useEffect(() => {
+      if (!loggedUser?.token || !loggedUser?.admin) return
+      const loadAdminNotifications = async () => {
+        try {
+          const response = await fetch(`${API_URL}/notifications`, {
+            headers: { Authorization: `Bearer ${loggedUser.token}` },
+          })
+          if (response.ok) {
+            const data = await response.json()
+            // Filtra apenas notificações de solicitação de plano
+            const planNotifications = data.filter((n) => n.tipo === 'sistema' && n.titulo === 'Nova solicitação de plano')
+            setAdminNotifications(planNotifications)
+          }
+        } catch {
+          // Falha silenciosa
+        }
+      }
+      loadAdminNotifications()
+      const timer = window.setInterval(() => loadAdminNotifications(), 30000)
+      return () => window.clearInterval(timer)
+    }, [loggedUser?.token, loggedUser?.admin])
 
   const openProductDetail = async (product) => {
     setSelectedProduct(product)
@@ -1238,33 +1262,36 @@ function App() {
   }
 
   const startPlanPurchase = async (plan) => {
-    if (!loggedUser) {
-      setAuthError('Entre na sua conta antes de comprar um plano.')
-      setAuthMode('login')
-      setPage('auth')
-      return
-    }
+      if (!loggedUser) {
+        setAuthError('Entre na sua conta antes de comprar um plano.')
+        setAuthMode('login')
+        setPage('auth')
+        return
+      }
 
-    // Dispara aviso por WhatsApp para o admin antes de redirecionar para o pagamento.
-    try {
-      await fetch(`${API_URL}/plans/${encodeURIComponent(plan.name)}/interest`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
-    } catch {
-      // Falha de rede não deve impedir a compra — apenas loga.
-      console.error('Falha ao notificar interesse no plano.')
-    }
+      // Cria a solicitação de pagamento no backend (aparece no painel admin + notifica admins)
+      try {
+        const response = await fetch(`${API_URL}/plan-payments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loggedUser.token}` },
+          body: JSON.stringify({ plan_name: plan.name }),
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Não foi possível criar a solicitação de pagamento.')
+      } catch (error) {
+        console.error('Falha ao criar solicitação de pagamento:', error)
+        setAuthError(error.message || 'Não foi possível iniciar a compra. Tente novamente.')
+        return
+      }
 
-    setPendingPlan(plan)
-    setSelectedPlanListing(null)
-    setPaymentError('')
-    setRemainingPaymentSeconds(7 * 60)
-    setPaymentStatus('pending')
-    setPage('payment')
-    window.open(plan.paymentUrl, '_blank', 'noopener,noreferrer')
-  }
+      setPendingPlan(plan)
+      setSelectedPlanListing(null)
+      setPaymentError('')
+      setRemainingPaymentSeconds(7 * 60)
+      setPaymentStatus('pending')
+      setPage('payment')
+      window.open(plan.paymentUrl, '_blank', 'noopener,noreferrer')
+    }
 
   const cancelPlanPurchase = () => {
     setPaymentStatus('expired')
@@ -2675,17 +2702,23 @@ function App() {
             {darkMode ? '☀' : '☾'}
           </AnimatedBorderButton>
           {loggedUser ? (
-            <div className="profile-menu-wrap">
-              <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Abrir conversas" onClick={() => { setPage('conversations'); setProfileMenuOpen(false) }}>
-                💬
-                {conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0) > 0 && <span>{conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0)}</span>}
-              </AnimatedBorderButton>
-              <AnimatedBorderButton
-                className="profile-trigger"
-                type="button"
-                aria-expanded={profileMenuOpen}
-                onClick={() => setProfileMenuOpen((current) => !current)}
-              >
+                      <div className="profile-menu-wrap">
+                        <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Abrir conversas" onClick={() => { setPage('conversations'); setProfileMenuOpen(false) }}>
+                          💬
+                          {conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0) > 0 && <span>{conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0)}</span>}
+                        </AnimatedBorderButton>
+                        {loggedUser.admin && adminNotifications.length > 0 && (
+                          <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Solicitações de plano pendentes" onClick={() => { setPage('admin'); setAdminSection('payments'); setProfileMenuOpen(false) }}>
+                            🔔
+                            <span>{adminNotifications.length}</span>
+                          </AnimatedBorderButton>
+                        )}
+                        <AnimatedBorderButton
+                          className="profile-trigger"
+                          type="button"
+                          aria-expanded={profileMenuOpen}
+                          onClick={() => setProfileMenuOpen((current) => !current)}
+                        >
                 <span className="profile-avatar">{loggedUser.name.charAt(0).toUpperCase()}</span>
                 <span className="profile-name">{loggedUser.name}</span>
                 <span className="profile-chevron">⌄</span>
@@ -2713,9 +2746,12 @@ function App() {
                     <AnimatedBorderButton type="button" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton>
                   </div>
                   {loggedUser.admin && <div className="profile-menu-section">
-                    <span className="profile-menu-label">Administração</span>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('admin')}>▦ Painel administrativo</AnimatedBorderButton>
-                  </div>}
+                                      <span className="profile-menu-label">Administração</span>
+                                      <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('admin')}>
+                                        ▦ Painel administrativo
+                                        {adminNotifications.length > 0 && <span className="admin-notification-badge">{adminNotifications.length}</span>}
+                                      </AnimatedBorderButton>
+                                    </div>}
                   <div className="profile-menu-section">
                     <span className="profile-menu-label">Suporte</span>
                     <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('help')}>? Ajuda</AnimatedBorderButton>

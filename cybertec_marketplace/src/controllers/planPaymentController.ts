@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import database from '../config/database';
 import { sendPlanPaymentWhatsAppNotification } from '../services/whatsAppService';
+import { notify } from '../services/notificationService';
 
 /** Cria uma solicitação para conferência manual do pagamento do plano. */
 export const createPlanPaymentRequest = async (req: Request, res: Response) => {
@@ -37,19 +38,34 @@ export const createPlanPaymentRequest = async (req: Request, res: Response) => {
       `INSERT INTO plan_payment_requests (usuario_id, plan_id, listing_id)
        VALUES ($1, $2, $3)
        RETURNING id, status, criado_em`,
-      [userId, validation.rows[0].plan_id, listing_id]
+      [userId, validation.rows[0].plan_id, listing_id || null]
     );
+
     const user = await database.query('SELECT nome, telefone FROM users WHERE id = $1', [userId]);
     const listing = listing_id
       ? await database.query('SELECT titulo FROM listings WHERE id = $1', [listing_id])
       : null;
     const requester = user.rows[0];
+
+    // Notifica todos os admins via sistema interno
+    const admins = await database.query("SELECT id FROM users WHERE admin = TRUE AND banido = FALSE");
+    for (const admin of admins.rows) {
+      await notify({
+        usuarioId: admin.id,
+        tipo: 'sistema',
+        titulo: 'Nova solicitação de plano',
+        mensagem: `Usuário ${requester?.nome || 'Não identificado'} solicitou o plano ${plan_name.trim()}. Aguardando pagamento.`,
+        referenciaId: result.rows[0].id,
+      });
+    }
+
     void sendPlanPaymentWhatsAppNotification({
       plan: `${plan_name.trim()} — R$ ${Number(validation.rows[0].preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
       userName: requester?.nome || 'Não identificado',
       phone: requester?.telefone || 'Não informado',
       product: listing?.rows[0]?.titulo || 'Será escolhido após aprovação',
     });
+
     return res.status(201).json({ request: result.rows[0] });
   } catch (error) {
     console.error('Erro ao criar solicitação de pagamento de plano:', error);

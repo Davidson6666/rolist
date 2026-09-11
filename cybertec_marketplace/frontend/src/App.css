@@ -2829,3 +2829,5 @@ body.theme-dark .admin-tabs button.active, body.theme-dark .admin-tabs button:ho
     width: 92%;
   }
 }
+
+.admin-notification-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ff5277; color: #fff; font-size: .65rem; font-weight: 800; line-height: 18px; }

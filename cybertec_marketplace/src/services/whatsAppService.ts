@@ -43,7 +43,8 @@ export const sendWhatsApp = async (phone: string, body: string) => {
       }
     );
     if (!response.ok) {
-      console.error(`Falha ao enviar WhatsApp pela Twilio: ${response.status}`);
+      const details = await response.text();
+      console.error(`Falha ao enviar WhatsApp pela Twilio: ${response.status} ${details}`);
       return false;
     }
     return true;

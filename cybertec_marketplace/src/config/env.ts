@@ -19,9 +19,10 @@ export const env = {
   // uma senha padrão previsível. Sessões locais expiram ao reiniciar, o que é
   // intencional nesse cenário.
   JWT_SECRET: jwtSecret || randomBytes(48).toString('base64url'),
-  EMAIL_VERIFICATION_REQUIRED: process.env.EMAIL_VERIFICATION_REQUIRED
-    ? process.env.EMAIL_VERIFICATION_REQUIRED === 'true'
-    : isProduction,
+  // O cadastro não deve depender do SES. A confirmação por WhatsApp passa a
+  // ser o canal de aviso configurável; e-mail continua sendo o identificador
+  // de login, mas não bloqueia a criação da conta.
+  EMAIL_VERIFICATION_REQUIRED: false,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
   ADMIN_PASSWORD_REVISION: process.env.ADMIN_PASSWORD_REVISION || '1',

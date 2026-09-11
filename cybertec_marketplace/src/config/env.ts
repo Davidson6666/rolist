@@ -1,4 +1,14 @@
-import 'dotenv/config';
+import * as dotenv from 'dotenv';
+
+// Carrega o arquivo de ambiente correto antes de ler qualquer variável.
+// Em desenvolvimento, usa .env.development; em produção, usa .env.
+const nodeEnv = process.env.NODE_ENV ?? 'development';
+if (nodeEnv === 'development') {
+  dotenv.config({ path: '.env.development' });
+} else {
+  dotenv.config();
+}
+
 import { randomBytes } from 'crypto';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -47,6 +57,11 @@ export const env = {
   TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN || '',
   TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM || '',
   WHATSAPP_ADMIN_PHONE: process.env.WHATSAPP_ADMIN_PHONE || '',
+  // SIDs dos templates aprovados no Content Template Builder da Twilio.
+  // Sem eles, o Sandbox ainda pode enviar mensagens livres dentro da janela
+  // de 24 horas iniciada pelo usuário, mas produção exige templates.
+  TWILIO_WHATSAPP_CHAT_TEMPLATE_SID: process.env.TWILIO_WHATSAPP_CHAT_TEMPLATE_SID || '',
+  TWILIO_WHATSAPP_PLAN_REQUEST_TEMPLATE_SID: process.env.TWILIO_WHATSAPP_PLAN_REQUEST_TEMPLATE_SID || '',
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
 } as const;

@@ -6,7 +6,7 @@ export interface TokenPayload {
 }
 
 export const generateToken = (userId: string): string => {
-  return jwt.sign({ userId }, env.JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ userId }, env.JWT_SECRET, { expiresIn: '30m' });
 };
 
 export const verifyToken = (token: string): TokenPayload => {

@@ -49,6 +49,18 @@ export const initializeDatabase = async () => {
   await database.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_plan_payment_requests_pending_listing
     ON plan_payment_requests(listing_id) WHERE status = 'pendente'`);
 
+  await database.query(`CREATE TABLE IF NOT EXISTS plan_interests (
+    id BIGSERIAL PRIMARY KEY,
+    plan_id INTEGER NOT NULL REFERENCES plans(id),
+    usuario_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    ip VARCHAR(45),
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await database.query(`CREATE INDEX IF NOT EXISTS idx_plan_interests_plan
+    ON plan_interests(plan_id, "createdAt" DESC)`);
+  await database.query(`CREATE INDEX IF NOT EXISTS idx_plan_interests_usuario
+    ON plan_interests(usuario_id)`);
+
   // A conta administrativa é mantida fora do código-fonte: e-mail e senha
   // vêm exclusivamente do .env. A operação é idempotente e também promove
   // uma conta já existente com esse e-mail.

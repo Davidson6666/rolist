@@ -1,7 +1,15 @@
 import { Request, Response } from 'express';
 import * as listingRepository from '../repositories/listingRepository';
 import database from '../config/database';
+import { env } from '../config/env';
 import { sanitizeInput } from '../utils/errors';
+
+const escapeHtml = (value: unknown) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#039;');
 
 export const createListing = async (req: Request, res: Response) => {
   try {
@@ -242,6 +250,50 @@ export const getListingById = async (req: Request, res: Response) => {
   }
 };
 
+/**
+ * Página mínima para compartilhamento. O WhatsApp lê as metas Open Graph
+ * antes de abrir o link; a pessoa é então encaminhada ao anúncio no site.
+ */
+export const getListingSharePage = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const listing = await listingRepository.findById(id);
+    if (!listing || listing.status !== 'ativo') return res.status(404).send('Anúncio não encontrado');
+
+    const imageResult = await database.query(
+      'SELECT url_imagem FROM listing_images WHERE listing_id = $1 ORDER BY ordem LIMIT 1',
+      [id]
+    );
+    const image = imageResult.rows[0]?.url_imagem || '';
+    const siteUrl = env.CORS_ORIGIN.split(',')[0].trim().replace(/\/$/, '');
+    const productUrl = `${siteUrl}/?produto=${encodeURIComponent(id)}`;
+    const shareUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+    const title = `${listing.titulo} | Rolist`;
+    const description = `Anúncio no Rolist · R$ ${Number(listing.preco).toLocaleString('pt-BR')}`;
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.type('html').send(`<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="Rolist">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ''}
+<meta property="og:url" content="${escapeHtml(shareUrl)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
+${image ? `<meta name="twitter:image" content="${escapeHtml(image)}">` : ''}
+<meta http-equiv="refresh" content="0;url=${escapeHtml(productUrl)}">
+<title>${escapeHtml(title)}</title>
+</head><body><p>Abrindo anúncio… <a href="${escapeHtml(productUrl)}">Continuar</a></p></body></html>`);
+  } catch (error) {
+    console.error('Erro ao gerar prévia de compartilhamento:', error);
+    return res.status(500).send('Erro ao gerar compartilhamento');
+  }
+};
+
 export const updateListing = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -289,13 +341,13 @@ export const updateListing = async (req: Request, res: Response) => {
   }
 };
 
-/** O vendedor só pode pausar ou reativar os próprios anúncios. */
+/** O vendedor pode pausar, reativar ou remover os próprios anúncios. */
 export const updateMyListingStatus = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    if (!['ativo', 'pausado'].includes(status)) {
-      return res.status(400).json({ error: 'Você só pode pausar ou reativar um anúncio.' });
+    if (!['ativo', 'pausado', 'removido'].includes(status)) {
+      return res.status(400).json({ error: 'Você só pode pausar, reativar ou remover um anúncio.' });
     }
 
     const current = await database.query(

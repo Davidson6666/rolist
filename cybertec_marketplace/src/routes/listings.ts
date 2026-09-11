@@ -3,6 +3,7 @@ import {
   getAllListings,
   getMyListings,
   getListingById,
+  getListingSharePage,
   createListing,
   updateListing,
   updateMyListingStatus,
@@ -14,6 +15,7 @@ const router = Router();
 
 router.get('/', getAllListings);
 router.get('/mine', authenticateToken, getMyListings);
+router.get('/share/:id', getListingSharePage);
 router.get('/:id', getListingById);
 router.post('/', authenticateToken, createListing);
 router.put('/:id', authenticateToken, updateListing);

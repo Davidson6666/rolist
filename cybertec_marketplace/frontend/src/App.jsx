@@ -1237,12 +1237,24 @@ function App() {
     window.open(plan.paymentUrl, '_blank', 'noopener,noreferrer')
   }
 
-  const startPlanPurchase = (plan) => {
+  const startPlanPurchase = async (plan) => {
     if (!loggedUser) {
       setAuthError('Entre na sua conta antes de comprar um plano.')
       setAuthMode('login')
       setPage('auth')
       return
+    }
+
+    // Dispara aviso por WhatsApp para o admin antes de redirecionar para o pagamento.
+    try {
+      await fetch(`${API_URL}/plans/${encodeURIComponent(plan.name)}/interest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+    } catch {
+      // Falha de rede não deve impedir a compra — apenas loga.
+      console.error('Falha ao notificar interesse no plano.')
     }
 
     setPendingPlan(plan)

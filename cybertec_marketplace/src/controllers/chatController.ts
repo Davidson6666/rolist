@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import database from '../config/database';
 import { notify } from '../services/notificationService';
 import { sendNewMessageEmail } from '../services/emailService';
-import { sendWhatsAppToUser } from '../services/whatsAppService';
+import { sendChatWhatsAppNotification } from '../services/whatsAppService';
 
 /**
  * Inicia (ou retoma) uma conversa. Se já existir uma conversa pro mesmo
@@ -61,7 +61,7 @@ export const startConversation = async (req: Request, res: Response) => {
       referenciaId: conversation.id,
     });
     void sendNewMessageEmail(vendedor_id, mensagem.trim());
-    void sendWhatsAppToUser(vendedor_id, 'Você recebeu uma nova mensagem no Rolist. Entre na sua conta para responder.');
+    void sendChatWhatsAppNotification(vendedor_id);
 
     return res.status(201).json({ conversation, message: msg.rows[0] });
   } catch (error) {
@@ -172,7 +172,7 @@ export const sendMessage = async (req: Request, res: Response) => {
       referenciaId: conversationId,
     });
     void sendNewMessageEmail(destinatarioId, conteudo || 'Enviou um anexo');
-    void sendWhatsAppToUser(destinatarioId, 'Você recebeu uma nova mensagem no Rolist. Entre na sua conta para responder.');
+    void sendChatWhatsAppNotification(destinatarioId);
 
     return res.status(201).json(result.rows[0]);
   } catch (error) {

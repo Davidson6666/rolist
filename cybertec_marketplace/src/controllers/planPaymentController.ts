@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import database from '../config/database';
-import { sendWhatsAppToAdmin } from '../services/whatsAppService';
+import { sendPlanPaymentWhatsAppNotification } from '../services/whatsAppService';
 
 /** Cria uma solicitação para conferência manual do pagamento do plano. */
 export const createPlanPaymentRequest = async (req: Request, res: Response) => {
@@ -44,9 +44,12 @@ export const createPlanPaymentRequest = async (req: Request, res: Response) => {
       ? await database.query('SELECT titulo FROM listings WHERE id = $1', [listing_id])
       : null;
     const requester = user.rows[0];
-    void sendWhatsAppToAdmin(
-      `Rolist: nova solicitação de pagamento.\nUsuário: ${requester?.nome || 'Não identificado'}\nTelefone: ${requester?.telefone || 'Não informado'}\nPlano: ${plan_name.trim()} — R$ ${Number(validation.rows[0].preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\nProduto: ${listing?.rows[0]?.titulo || 'Será escolhido após aprovação'}\nConfira e aprove ou recuse no painel administrativo.`
-    );
+    void sendPlanPaymentWhatsAppNotification({
+      plan: `${plan_name.trim()} — R$ ${Number(validation.rows[0].preco_reais).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+      userName: requester?.nome || 'Não identificado',
+      phone: requester?.telefone || 'Não informado',
+      product: listing?.rows[0]?.titulo || 'Será escolhido após aprovação',
+    });
     return res.status(201).json({ request: result.rows[0] });
   } catch (error) {
     console.error('Erro ao criar solicitação de pagamento de plano:', error);

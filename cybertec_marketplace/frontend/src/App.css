@@ -1135,6 +1135,13 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 
 .payment-listing-selection { max-width: 780px; }
 
+.payment-listing-selection,
+.payment-listing-options { color: #edf6ff; }
+
+.payment-listing-options strong { color: #fff; }
+
+.payment-listing-options small { color: rgba(237, 246, 255, 0.75); }
+
 .payment-listing-options {
   display: grid;
   gap: 10px;
@@ -1157,6 +1164,7 @@ body.theme-dark .detail-image { background: #f6f7f8; }
 .payment-listing-option:hover { border-color: var(--accent); }
 .payment-listing-option span { color: var(--muted); font-size: 0.85rem; }
 .payment-empty-state { display: grid; gap: 16px; justify-items: center; margin-top: 24px; }
+.payment-empty-state p { color: rgba(237, 246, 255, 0.85); }
 
 .payment-expired .payment-waiting-icon {
   background: rgba(255, 128, 110, 0.14);

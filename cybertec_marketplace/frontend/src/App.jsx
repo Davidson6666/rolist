@@ -411,6 +411,8 @@ const getCategoryFromTitle = (title) => {
 function App() {
   const plansTimelineRef = useRef(null)
   const listingPlansTimelineRef = useRef(null)
+  const publishInFlightRef = useRef(false)
+  const paymentSubmitInFlightRef = useRef(false)
   const [page, setPage] = useState('home')
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('Todos')
@@ -1318,6 +1320,8 @@ function App() {
 
   const submitPlanPaymentRequest = async (listingId) => {
     if (!loggedUser?.token || !pendingPlan) return false
+    if (paymentSubmitInFlightRef.current) return false
+    paymentSubmitInFlightRef.current = true
     try {
       setPaymentError('')
       const response = await fetch(`${API_URL}/plan-payments`, {
@@ -1334,12 +1338,20 @@ function App() {
     } catch (error) {
       setPaymentError(error.message || 'Não foi possível enviar a confirmação.')
       return false
+    } finally {
+      paymentSubmitInFlightRef.current = false
     }
   }
 
   const submitNewListingPlanPayment = async () => {
-    const published = await publishListingForTest(pendingPlan)
-    if (published) await submitPlanPaymentRequest(published.id)
+    if (publishInFlightRef.current) return
+    publishInFlightRef.current = true
+    try {
+      const published = await publishListingForTest(pendingPlan)
+      if (published) await submitPlanPaymentRequest(published.id)
+    } finally {
+      publishInFlightRef.current = false
+    }
   }
 
   const applyApprovedPlanToListing = async (requestId, listing) => {
@@ -1359,8 +1371,14 @@ function App() {
   }
 
   const handleNoPlanSelection = async () => {
-    const published = await publishListingForTest()
-    if (published) setListingPlanDeclined(true)
+    if (publishInFlightRef.current) return
+    publishInFlightRef.current = true
+    try {
+      const published = await publishListingForTest()
+      if (published) setListingPlanDeclined(true)
+    } finally {
+      publishInFlightRef.current = false
+    }
   }
 
   const handleEditListing = async (product) => {

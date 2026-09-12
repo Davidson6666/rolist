@@ -683,7 +683,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!['my-products', 'payment', 'plans'].includes(page) || !loggedUser?.id) return
+    if (!['my-products', 'payment', 'plans', 'stored-plans'].includes(page) || !loggedUser?.id) return
 
     // Esta rota retorna todos os anúncios da própria conta, inclusive os já
     // vendidos, sem depender do catálogo público (que mostra só os ativos).
@@ -2404,22 +2404,6 @@ function App() {
 
       </section>
 
-      {approvedPlanPayments.length > 0 && <section className="payment-waiting payment-listing-selection">
-        <span className="eyebrow">Pagamento aprovado</span>
-        <h2>Escolha o produto que receberá seu plano</h2>
-        <p>Agora que o pagamento foi confirmado, selecione um anúncio para aplicar o destaque. O plano fica guardado na sua conta até você escolher.</p>
-        {approvedPlanPayments.map((payment) => {
-          const eligibleListings = myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status))
-          const approvalDate = payment.analisado_em || payment.criado_em
-          return <div key={payment.id} className="payment-listing-options">
-            <strong>Plano {payment.plano_nome}</strong>
-            {approvalDate && <small>Aprovado em {new Date(approvalDate).toLocaleString('pt-BR')}</small>}
-            {eligibleListings.length > 0 ? eligibleListings.map((listing) => <AnimatedBorderButton key={listing.id} type="button" className="payment-listing-option" onClick={() => applyApprovedPlanToListing(payment.id, listing)}><strong>{listing.title}</strong><span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span></AnimatedBorderButton>) : <div className="payment-empty-state"><p>Você ainda não tem anúncios disponíveis para receber o destaque.</p><AnimatedBorderButton type="button" className="primary-btn" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton></div>}
-          </div>
-        })}
-        {paymentError && <p className={`form-message ${paymentError.startsWith('Plano aplicado') ? 'success' : 'error'}`}>{paymentError}</p>}
-      </section>}
-
       <TimelineContent as="section" timelineRef={plansTimelineRef} animationNum={2} className="plans-grid plans-page-grid pricing-showcase">
         {plans.map((plan, index) => (
           <TimelineContent as="article" timelineRef={plansTimelineRef} animationNum={index + 3} key={plan.name} className={`plan-card pricing-card ${plan.accent} ${plan.accent === 'diamond' ? 'featured-plan' : ''}`}>
@@ -2465,6 +2449,38 @@ function App() {
     </main>
   )
 }
+
+  const renderStoredPlans = () => {
+    const eligibleListings = myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status))
+    return (
+      <main className="user-page">
+        <section className="user-page-header">
+          <span className="eyebrow">Meus planos</span>
+          <h1>Planos armazenados</h1>
+          <p>Planos com pagamento aprovado aguardando você escolher o anúncio que receberá o destaque.</p>
+        </section>
+        {!approvedPlanPayments.length ? (
+          <div className="empty-user-state">
+            <h2>Nenhum plano armazenado</h2>
+            <p>Quando você comprar um plano, ele aparece aqui após a aprovação do pagamento.</p>
+            <AnimatedBorderButton className="primary-btn" type="button" onClick={() => { setPage('plans'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Ver planos</AnimatedBorderButton>
+          </div>
+        ) : (
+          <section className="payment-waiting payment-listing-selection">
+            {approvedPlanPayments.map((payment) => {
+              const approvalDate = payment.analisado_em || payment.criado_em
+              return <div key={payment.id} className="payment-listing-options">
+                <strong>Plano {payment.plano_nome}</strong>
+                {approvalDate && <small>Aprovado em {new Date(approvalDate).toLocaleString('pt-BR')}</small>}
+                {eligibleListings.length > 0 ? eligibleListings.map((listing) => <AnimatedBorderButton key={listing.id} type="button" className="payment-listing-option" onClick={() => applyApprovedPlanToListing(payment.id, listing)}><strong>{listing.title}</strong><span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span></AnimatedBorderButton>) : <div className="payment-empty-state"><p>Você ainda não tem anúncios disponíveis para receber o destaque.</p><AnimatedBorderButton type="button" className="primary-btn" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton></div>}
+              </div>
+            })}
+            {paymentError && <p className={`form-message ${paymentError.startsWith('Plano aplicado') ? 'success' : 'error'}`}>{paymentError}</p>}
+          </section>
+        )}
+      </main>
+    )
+  }
 
   const renderPolicyPage = (policy) => {
     const pages = {
@@ -2742,6 +2758,12 @@ function App() {
                             <span>{adminNotifications.length}</span>
                           </AnimatedBorderButton>
                         )}
+                        {!loggedUser.admin && approvedPlanPayments.length > 0 && (
+                          <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Planos armazenados" onClick={() => { setPage('stored-plans'); setProfileMenuOpen(false) }}>
+                            🔔
+                            <span>{approvedPlanPayments.length}</span>
+                          </AnimatedBorderButton>
+                        )}
                         <AnimatedBorderButton
                           className="profile-trigger"
                           type="button"
@@ -2772,6 +2794,7 @@ function App() {
                     <span className="profile-menu-label">Vender</span>
                     <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('my-products')}>▤ Meus produtos</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('sales-history')}>▣ Minhas vendas</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('stored-plans')}>◈ Planos armazenados{approvedPlanPayments.length > 0 && <span className="admin-notification-badge">{approvedPlanPayments.length}</span>}</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton>
                   </div>
                   {loggedUser.admin && <div className="profile-menu-section">
@@ -2817,6 +2840,8 @@ function App() {
               ? renderConversations()
               : page === 'admin'
                 ? renderAdmin()
+          : page === 'stored-plans'
+            ? renderStoredPlans()
           : page === 'create-listing'
             ? renderCreateListing()
           : ['usage', 'warranty', 'returns'].includes(page)

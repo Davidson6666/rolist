@@ -749,36 +749,32 @@ function App() {
     useEffect(() => {
       if (!loggedUser?.token || !loggedUser?.admin) return
       const loadAdminNotifications = async () => {
-        try {
-          const response = await fetch(`${API_URL}/notifications`, {
-            headers: { Authorization: `Bearer ${loggedUser.token}` },
-          })
-          if (response.ok) {
-            const data = await response.json()
-            // Filtra apenas notificações de solicitação de plano
-            const planNotifications = data.filter((n) => n.tipo === 'sistema' && n.titulo === 'Nova solicitação de plano')
-            setAdminNotifications(planNotifications)
+            try {
+              const response = await fetch(`${API_URL}/notifications`, {
+                headers: { Authorization: `Bearer ${loggedUser.token}` },
+              })
+              if (response.ok) {
+                const data = await response.json()
+                // Filtra apenas notificações de solicitação de plano NÃO LIDAS
+                const planNotifications = data.filter((n) => n.tipo === 'sistema' && n.titulo === 'Nova solicitação de plano' && !n.lida)
+                setAdminNotifications(planNotifications)
+              }
+            } catch {
+              // Falha silenciosa
+            }
           }
-        } catch {
-          // Falha silenciosa
-        }
-      }
-      loadAdminNotifications()
+          loadAdminNotifications()
             const timer = window.setInterval(() => loadAdminNotifications(), 5000)
             return () => window.clearInterval(timer)
           }, [loggedUser?.token, loggedUser?.admin])
 
         // Limpa notificações do admin ao acessar a aba de pagamentos
-          useEffect(() => {
-            if (loggedUser?.admin && adminSection === 'payments' && adminNotifications.length > 0) {
-              setAdminNotifications([])
-              // Marca como lidas no servidor
-              fetch(`${API_URL}/notifications/read-all`, {
-                method: 'PUT',
-                headers: { Authorization: `Bearer ${loggedUser.token}` },
-              }).catch(() => {})
-            }
-          }, [adminSection, loggedUser?.admin, adminNotifications.length])
+        useEffect(() => {
+          if (loggedUser?.admin && adminSection === 'payments' && adminNotifications.length > 0) {
+            setAdminNotifications([])
+            // NÃO chama read-all (marcaria tudo como lido)
+          }
+        }, [adminSection, loggedUser?.admin, adminNotifications.length])
 
   const openProductDetail = async (product) => {
     setSelectedProduct(product)

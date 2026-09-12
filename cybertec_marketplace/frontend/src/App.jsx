@@ -424,6 +424,7 @@ function App() {
   const [catalogPage, setCatalogPage] = useState(1)
   const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem('rolist-theme') === 'dark')
   const [authMode, setAuthMode] = useState('login')
+  const [cookieConsent, setCookieConsent] = useState(() => window.localStorage.getItem('rolist-cookie-consent'))
   const [authForm, setAuthForm] = useState({
     name: '',
     email: '',
@@ -2538,6 +2539,17 @@ function App() {
           ['Como solicitar', 'Informe o vendedor com objetividade, apresente fotos ou vídeos quando necessário e combine devolução, frete e reembolso por escrito. O Rolist não retém o pagamento nem realiza a logística da transação.'],
         ],
       },
+      cookies: {
+        eyebrow: 'Privacidade',
+        title: 'Política de Cookies',
+        intro: 'Explicamos quais cookies e dados de armazenamento local usamos, para que servem e como você pode gerenciá-los, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
+        sections: [
+          ['O que usamos', 'Cookie de sessão (rolist_session): mantém você logado por até 30 minutos. Armazenamento local do navegador: guarda seu tema (claro/escuro), favoritos e um identificador anônimo de visita para contagem de acessos. Também registramos seu consentimento a esta política.'],
+          ['Finalidade e base legal', 'Usamos esses dados para executar o serviço (manter sua sessão e preferências) e para métricas agregadas de uso, com base na execução de contrato e no legítimo interesse, conforme a LGPD.'],
+          ['O que não fazemos', 'Não usamos cookies de publicidade de terceiros, não rastreamos sua navegação fora do Rolist e não vendemos seus dados pessoais.'],
+          ['Como gerenciar', 'Você pode limpar cookies e dados do site nas configurações do navegador a qualquer momento — isso encerra sua sessão e apaga preferências salvas. Para dúvidas sobre seus dados, fale conosco pelo menu Ajuda.'],
+        ],
+      },
     }
     const content = pages[policy]
     return (
@@ -2550,6 +2562,7 @@ function App() {
         <div className="policy-content">
           {content.sections.map(([heading, text]) => <section key={heading}><h2>{heading}</h2><p>{text}</p></section>)}
           {policy === 'returns' && <p className="policy-note">Esta página resume regras gerais e não substitui orientação jurídica. Para relações de consumo, consulte o <a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank" rel="noreferrer">Código de Defesa do Consumidor</a>.</p>}
+          {policy === 'cookies' && <p className="policy-note">Esta página resume práticas gerais e não substitui orientação jurídica. Para saber mais sobre seus direitos, consulte a <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noreferrer">Lei Geral de Proteção de Dados</a>.</p>}
         </div>
       </main>
     )
@@ -2833,6 +2846,7 @@ function App() {
                     <AnimatedBorderButton type="button" onClick={() => { setPage('usage'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Política de uso</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={() => { setPage('warranty'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Garantia</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={() => { setPage('returns'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Devolução</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => { setPage('cookies'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Cookies</AnimatedBorderButton>
                   </div>
                   <AnimatedBorderButton type="button" className="profile-logout" onClick={() => { clearSessionCookie(); setLoggedUser(null); setProfileMenuOpen(false) }}>
                     Sair da conta
@@ -2867,7 +2881,7 @@ function App() {
             ? renderStoredPlans()
           : page === 'create-listing'
             ? renderCreateListing()
-          : ['usage', 'warranty', 'returns'].includes(page)
+          : ['usage', 'warranty', 'returns', 'cookies'].includes(page)
             ? renderPolicyPage(page)
           : ['favorites', 'profile', 'settings', 'purchases', 'sales-history', 'my-products', 'help'].includes(page)
             ? renderUserPage()
@@ -2881,9 +2895,16 @@ function App() {
           <AnimatedBorderButton type="button" onClick={() => { setPage('usage'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Política de uso</AnimatedBorderButton>
           <AnimatedBorderButton type="button" onClick={() => { setPage('warranty'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Garantia</AnimatedBorderButton>
           <AnimatedBorderButton type="button" onClick={() => { setPage('returns'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Devolução</AnimatedBorderButton>
+          <AnimatedBorderButton type="button" onClick={() => { setPage('cookies'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Cookies</AnimatedBorderButton>
         </nav>
         <small>© {new Date().getFullYear()} Rolist Marketplace</small>
       </footer>
+      {!cookieConsent && (
+        <div className="cookie-banner" role="dialog" aria-label="Aviso de cookies">
+          <p>Usamos cookies e dados locais para manter sua sessão, preferências e métricas de uso. Ao continuar, você concorda com a nossa <AnimatedBorderButton type="button" className="text-link" onClick={() => { setPage('cookies'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Política de Cookies</AnimatedBorderButton>.</p>
+          <AnimatedBorderButton className="primary-btn" type="button" onClick={() => { window.localStorage.setItem('rolist-cookie-consent', 'accepted'); setCookieConsent('accepted') }}>Entendi</AnimatedBorderButton>
+        </div>
+      )}
     </div>
   )
 }

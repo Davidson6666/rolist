@@ -2388,8 +2388,13 @@ function App() {
     )
   }
 
-  const renderPlansPage = () => (
-    <main ref={plansTimelineRef} className="plans-page">
+  const renderPlansPage = () => {
+      // Se tem pagamento pendente, redireciona pra tela de pagamento
+      if (paymentStatus === 'pending' && pendingPlan) {
+        return renderPaymentPage()
+      }
+      return (
+      <main ref={plansTimelineRef} className="plans-page">
       <section className="plans-hero">
         <div className="plans-copy">
           <span className="eyebrow">Planos premium</span>
@@ -2458,6 +2463,7 @@ function App() {
       </section>
     </main>
   )
+}
 
   const renderPolicyPage = (policy) => {
     const pages = {

@@ -764,9 +764,21 @@ function App() {
         }
       }
       loadAdminNotifications()
-      const timer = window.setInterval(() => loadAdminNotifications(), 30000)
-      return () => window.clearInterval(timer)
-    }, [loggedUser?.token, loggedUser?.admin])
+            const timer = window.setInterval(() => loadAdminNotifications(), 5000)
+            return () => window.clearInterval(timer)
+          }, [loggedUser?.token, loggedUser?.admin])
+
+        // Limpa notificações do admin ao acessar a aba de pagamentos
+          useEffect(() => {
+            if (loggedUser?.admin && adminSection === 'payments' && adminNotifications.length > 0) {
+              setAdminNotifications([])
+              // Marca como lidas no servidor
+              fetch(`${API_URL}/notifications/read-all`, {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${loggedUser.token}` },
+              }).catch(() => {})
+            }
+          }, [adminSection, loggedUser?.admin, adminNotifications.length])
 
   const openProductDetail = async (product) => {
     setSelectedProduct(product)

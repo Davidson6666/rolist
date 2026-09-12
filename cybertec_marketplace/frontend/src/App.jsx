@@ -2407,11 +2407,16 @@ function App() {
       {approvedPlanPayments.length > 0 && <section className="payment-waiting payment-listing-selection">
         <span className="eyebrow">Pagamento aprovado</span>
         <h2>Escolha o produto que receberá seu plano</h2>
-        <p>Agora que o pagamento foi confirmado, selecione um anúncio para aplicar o destaque.</p>
-        {approvedPlanPayments.map((payment) => <div key={payment.id} className="payment-listing-options">
-          <strong>Plano {payment.plano_nome}</strong>
-          {myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status)).map((listing) => <AnimatedBorderButton key={listing.id} type="button" className="payment-listing-option" onClick={() => applyApprovedPlanToListing(payment.id, listing)}><strong>{listing.title}</strong><span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span></AnimatedBorderButton>)}
-        </div>)}
+        <p>Agora que o pagamento foi confirmado, selecione um anúncio para aplicar o destaque. O plano fica guardado na sua conta até você escolher.</p>
+        {approvedPlanPayments.map((payment) => {
+          const eligibleListings = myListings.filter((listing) => !['vendido', 'removido'].includes(listing.status))
+          const approvalDate = payment.analisado_em || payment.criado_em
+          return <div key={payment.id} className="payment-listing-options">
+            <strong>Plano {payment.plano_nome}</strong>
+            {approvalDate && <small>Aprovado em {new Date(approvalDate).toLocaleString('pt-BR')}</small>}
+            {eligibleListings.length > 0 ? eligibleListings.map((listing) => <AnimatedBorderButton key={listing.id} type="button" className="payment-listing-option" onClick={() => applyApprovedPlanToListing(payment.id, listing)}><strong>{listing.title}</strong><span>{listing.category} · R$ {listing.price.toLocaleString('pt-BR')}</span></AnimatedBorderButton>) : <div className="payment-empty-state"><p>Você ainda não tem anúncios disponíveis para receber o destaque.</p><AnimatedBorderButton type="button" className="primary-btn" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton></div>}
+          </div>
+        })}
         {paymentError && <p className={`form-message ${paymentError.startsWith('Plano aplicado') ? 'success' : 'error'}`}>{paymentError}</p>}
       </section>}
 

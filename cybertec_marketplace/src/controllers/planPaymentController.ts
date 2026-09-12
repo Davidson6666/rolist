@@ -75,7 +75,7 @@ export const createPlanPaymentRequest = async (req: Request, res: Response) => {
 
 export const listMyApprovedPlanPayments = async (req: Request, res: Response) => {
   const result = await database.query(
-    `SELECT r.id, p.nome AS plano_nome FROM plan_payment_requests r
+    `SELECT r.id, p.nome AS plano_nome, r.criado_em, r.analisado_em FROM plan_payment_requests r
      JOIN plans p ON p.id = r.plan_id
      WHERE r.usuario_id = $1 AND r.status = 'aprovado' AND r.listing_id IS NULL
      ORDER BY r.analisado_em ASC`,

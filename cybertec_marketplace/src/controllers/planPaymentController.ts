@@ -114,3 +114,26 @@ export const assignListingToApprovedPlan = async (req: Request, res: Response) =
     return res.status(400).json({ error: 'Não foi possível aplicar o plano ao anúncio' });
   }
 };
+
+export const cancelPlanPaymentRequest = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    // Remove solicitações pendentes do usuário sem listing_id (compras diretas da tela de planos)
+    const result = await database.query(
+      `DELETE FROM plan_payment_requests
+       WHERE usuario_id = $1 AND status = 'pendente' AND listing_id IS NULL
+       RETURNING id`,
+      [userId]
+    );
+    // Remove notificações relacionadas
+    if (result.rows.length > 0) {
+      await database.query(
+        `DELETE FROM notifications WHERE referencia_id IN (${result.rows.map(r => `'${r.id}'`).join(',')}) AND tipo = 'sistema' AND titulo = 'Nova solicitação de plano'`
+      );
+    }
+    return res.json({ success: true, deleted: result.rows.length });
+  } catch (error) {
+    console.error('Erro ao cancelar solicitação de pagamento:', error);
+    return res.status(400).json({ error: 'Não foi possível cancelar a solicitação' });
+  }
+};

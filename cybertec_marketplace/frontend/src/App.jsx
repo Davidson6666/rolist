@@ -1305,10 +1305,20 @@ function App() {
       window.open(plan.paymentUrl, '_blank', 'noopener,noreferrer')
     }
 
-  const cancelPlanPurchase = () => {
-    setPaymentStatus('expired')
-    setPendingPlan(null)
-  }
+  const cancelPlanPurchase = async () => {
+      if (loggedUser?.token) {
+        try {
+          await fetch(`${API_URL}/plan-payments`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${loggedUser.token}` },
+          })
+        } catch {
+          // Falha silenciosa
+        }
+      }
+      setPaymentStatus('expired')
+      setPendingPlan(null)
+    }
 
   const submitPlanPaymentRequest = async (listingId) => {
     if (!loggedUser?.token || !pendingPlan) return false

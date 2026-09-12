@@ -97,8 +97,8 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 16px 22px;
-  position: static;
-  z-index: 15;
+  position: relative;
+  z-index: 50;
   backdrop-filter: blur(18px);
   box-shadow: var(--shadow-soft);
   color: var(--text);

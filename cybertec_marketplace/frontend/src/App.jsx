@@ -4,7 +4,6 @@ import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
 import Hero from './components/ui/hero-button-expendable'
 import { MessageCircle } from 'lucide-react'
-import './App.css'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
 

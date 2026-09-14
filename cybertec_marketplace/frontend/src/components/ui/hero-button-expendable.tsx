@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, BarChart3, Check, Globe2, X } from 'lucide-react';
 import { GodRays, MeshGradient } from '@paper-design/shaders-react';
+import rolistLogo from '../../../logo/favicon.svg';
 
 type HeroProps = {
   children: ReactNode;
@@ -179,7 +180,7 @@ export default function Hero({
 
                   <div className="mt-auto border-t border-white/20 pt-8">
                     <div className="flex items-center gap-4">
-                      <img src="/logo/favicon.svg" alt="Rolist" className="h-12 w-12 rounded-xl object-cover" />
+                      <img src={rolistLogo} alt="Rolist" className="h-12 w-12 rounded-xl object-cover" />
                       <p className="max-w-sm text-sm leading-relaxed text-blue-100">Rolist: tecnologia circulando entre pessoas, com mais confiança.</p>
                     </div>
                   </div>

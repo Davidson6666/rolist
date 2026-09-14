@@ -1104,7 +1104,7 @@ function App() {
       setAuthError('Login com Google ainda não está configurado pelo administrador.')
       return
     }
-    window.location.assign(`${API_URL}/auth/google`)
+    window.location.replace(`${API_URL}/auth/google`)
   }
 
   const handleRegisterSubmit = async (event) => {

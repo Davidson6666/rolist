@@ -11,7 +11,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-paper">
         {listing.foto_principal ? (
-          <img src={listing.foto_principal} alt={listing.titulo} className="h-full w-full object-cover" />
+          <img src={listing.foto_principal} alt={listing.titulo} className="h-full w-full object-contain" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none">

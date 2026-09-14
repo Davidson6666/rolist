@@ -1974,7 +1974,7 @@ body.theme-dark .policy-header p { color: var(--muted); }
   height: 100%;
   object-fit: contain;
   object-position: center center;
-  padding: clamp(30px, 12%, 54px);
+  padding: clamp(18px, 6%, 30px);
   box-sizing: border-box;
   display: block;
   animation: image-fade 0.7s both ease-out;

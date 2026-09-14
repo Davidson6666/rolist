@@ -108,12 +108,12 @@ export default function Hero({
 
       <AnimatePresence initial={false}>
         {isExpanded && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-0">
             <motion.div
               layout
               layoutId="cta-card"
               transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
-              className="relative flex h-full w-full overflow-hidden bg-[#061735] shadow-2xl sm:rounded-[24px]"
+              className="relative flex h-full w-full overflow-hidden bg-[#061735] shadow-2xl"
             >
               <motion.div
                 initial={{ opacity: 0 }}
@@ -148,9 +148,9 @@ export default function Hero({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.2, duration: 0.4 }}
-                className="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
+                className="relative z-10 mx-auto flex h-full w-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
               >
-                <div className="flex flex-1 flex-col justify-center gap-8 p-8 text-white sm:p-12 lg:p-16">
+                <div className="flex flex-[0.9] flex-col justify-center gap-8 p-8 text-white sm:p-12 lg:p-16">
                   <div className="space-y-4">
                     <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">Bem-vindo de volta.</h2>
                     <p className="max-w-md text-lg text-blue-100">Sua conta deixa o gerenciamento dos seus anúncios simples e seguro.</p>
@@ -185,8 +185,8 @@ export default function Hero({
                   </div>
                 </div>
 
-                <div className="flex flex-1 items-center justify-center bg-black/10 p-4 backdrop-blur-sm sm:p-12 lg:bg-transparent lg:p-16 lg:backdrop-blur-none">
-                  <div className="w-full max-w-md rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+                <div className="flex flex-[1.1] items-center justify-center bg-black/10 p-4 backdrop-blur-sm sm:p-10 lg:bg-transparent lg:p-12 lg:backdrop-blur-none">
+                  <div className="w-full max-w-lg rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:p-8">
                     <div className="mb-5 flex items-center gap-2 text-sm text-blue-100">
                       <Check className="h-4 w-4" />
                       Acesso seguro à sua conta

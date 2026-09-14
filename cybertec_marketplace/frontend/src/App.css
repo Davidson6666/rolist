@@ -2406,6 +2406,33 @@ body.theme-dark .policy-header p { color: var(--muted); }
   justify-content: center;
 }
 
+.auth-panel-expanded {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: #f4f8ff;
+}
+
+.auth-panel-expanded .auth-header h2,
+.auth-panel-expanded .auth-header p,
+.auth-panel-expanded .auth-header .eyebrow,
+.auth-panel-expanded .field label,
+.auth-panel-expanded .checkbox-row,
+.auth-panel-expanded .helper-text {
+  color: #f4f8ff;
+}
+
+.auth-panel-expanded .auth-header p,
+.auth-panel-expanded .helper-text {
+  color: #bfcee1;
+}
+
+.auth-panel-expanded input {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
 .auth-header {
   margin-bottom: 18px;
 }

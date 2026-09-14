@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
+import Hero from './components/ui/hero-button-expendable'
 import { MessageCircle } from 'lucide-react'
 import './App.css'
 import { uploadImages } from './services/cloudinary'
@@ -2592,20 +2593,8 @@ function App() {
 
   const renderAuthPage = () => (
     <main className="auth-page">
-      <section className="auth-shell">
-        <aside className="auth-visual">
-          <div className="auth-visual-overlay" />
-          <div className="auth-visual-content">
-            <span className="eyebrow">Rolist</span>
-            <h1>Bem-vindo ao marketplace de tecnologia.</h1>
-            <p>
-              Encontre gadgets, acessórios e produtos premium com segurança, rapidez e confiança.
-            </p>
-
-          </div>
-        </aside>
-
-        <div className="auth-panel">
+      <Hero>
+        <div className="auth-panel auth-panel-expanded">
           <div className="auth-header">
             <span className="eyebrow">Acesso ao marketplace</span>
             <h2>{authMode === 'login' ? 'Entre na sua conta' : 'Crie a sua conta'}</h2>
@@ -2763,7 +2752,7 @@ function App() {
             </AnimatedBorderButton>
           </form>
         </div>
-      </section>
+      </Hero>
     </main>
   )
 

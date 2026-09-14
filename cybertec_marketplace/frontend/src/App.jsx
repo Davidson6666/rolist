@@ -414,6 +414,43 @@ function App() {
   const publishInFlightRef = useRef(false)
   const paymentSubmitInFlightRef = useRef(false)
   const [page, setPage] = useState('home')
+  const isPopStateNavigation = useRef(false)
+  const isInitialPageSync = useRef(true)
+
+  useEffect(() => {
+    if (isInitialPageSync.current) {
+      isInitialPageSync.current = false
+      return
+    }
+
+    if (isPopStateNavigation.current) {
+      isPopStateNavigation.current = false
+      return
+    }
+
+    window.history.pushState(
+      { page },
+      '',
+      `${window.location.pathname}${window.location.search}`,
+    )
+  }, [page])
+
+  useEffect(() => {
+    window.history.replaceState(
+      { page: 'home' },
+      '',
+      `${window.location.pathname}${window.location.search}`,
+    )
+
+    const handlePopState = (event) => {
+      isPopStateNavigation.current = true
+      setPage(event.state?.page || 'home')
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('Todos')
   const [selectedCondition, setSelectedCondition] = useState('Todos')

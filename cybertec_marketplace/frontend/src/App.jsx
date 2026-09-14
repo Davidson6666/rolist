@@ -425,6 +425,8 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem('rolist-theme') === 'dark')
   const [authMode, setAuthMode] = useState('login')
   const [cookieConsent, setCookieConsent] = useState(() => window.localStorage.getItem('rolist-cookie-consent'))
+  const inactivityTimerRef = useRef(null)
+  const INACTIVITY_LIMIT_MS = 60 * 60 * 1000
   const [authForm, setAuthForm] = useState({
     name: '',
     email: '',
@@ -510,6 +512,26 @@ function App() {
       setPage('home')
     }, remaining)
     return () => window.clearTimeout(timer)
+  }, [loggedUser])
+
+  useEffect(() => {
+    if (!loggedUser) return
+    const resetTimer = () => {
+      if (inactivityTimerRef.current) window.clearTimeout(inactivityTimerRef.current)
+      inactivityTimerRef.current = window.setTimeout(() => {
+        clearSessionCookie()
+        setLoggedUser(null)
+        setProfileMenuOpen(false)
+        setPage('home')
+      }, INACTIVITY_LIMIT_MS)
+    }
+    const events = ['mousemove', 'keydown', 'click', 'touchstart', 'scroll']
+    events.forEach(e => window.addEventListener(e, resetTimer, { passive: true }))
+    resetTimer()
+    return () => {
+      events.forEach(e => window.removeEventListener(e, resetTimer))
+      if (inactivityTimerRef.current) window.clearTimeout(inactivityTimerRef.current)
+    }
   }, [loggedUser])
 
   useEffect(() => {

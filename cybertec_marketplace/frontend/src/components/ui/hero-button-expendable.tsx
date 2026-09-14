@@ -185,8 +185,8 @@ export default function Hero({
                   </div>
                 </div>
 
-                <div className="flex flex-[1.1] items-center justify-center bg-black/10 p-4 backdrop-blur-sm sm:p-10 lg:bg-transparent lg:p-12 lg:backdrop-blur-none">
-                  <div className="w-full max-w-lg rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+                <div className="flex min-h-0 flex-[1.1] items-start justify-center overflow-y-auto bg-black/10 p-4 backdrop-blur-sm sm:p-10 lg:items-center lg:bg-transparent lg:p-12 lg:backdrop-blur-none">
+                  <div className="my-auto w-full max-w-lg rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:p-8">
                     <div className="mb-5 flex items-center gap-2 text-sm text-blue-100">
                       <Check className="h-4 w-4" />
                       Acesso seguro à sua conta

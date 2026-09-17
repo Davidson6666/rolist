@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
 import Hero from './components/ui/hero-button-expendable'
+import AuroraBackground from './components/ui/aurora-background'
 import { MessageCircle } from 'lucide-react'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -408,12 +409,37 @@ const getCategoryFromTitle = (title) => {
   return categoryKeywords.find(({ terms }) => terms.some((term) => normalizedTitle.includes(term)))?.category || null
 }
 
+function WelcomeScreen({ onEnter }) {
+  return (
+    <AuroraBackground className="welcome-screen">
+      <motion.div
+        className="welcome-content"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: 'easeOut' }}
+      >
+        <div className="welcome-logo-wrap">
+          <img src="/rolist-logo.jpeg" alt="Rolist — Tecnologia em movimento" />
+        </div>
+        <span className="welcome-eyebrow">Tecnologia em movimento</span>
+        <h1>Bem-vindo ao Rolist</h1>
+        <p>Encontre tecnologia, anuncie seus produtos e negocie com mais praticidade.</p>
+        <AnimatedBorderButton type="button" className="welcome-enter" onClick={onEnter}>
+          Entrar
+          <span aria-hidden="true">→</span>
+        </AnimatedBorderButton>
+      </motion.div>
+    </AuroraBackground>
+  )
+}
+
 function App() {
   const plansTimelineRef = useRef(null)
   const listingPlansTimelineRef = useRef(null)
   const publishInFlightRef = useRef(false)
   const paymentSubmitInFlightRef = useRef(false)
   const [page, setPage] = useState('home')
+  const [showWelcome, setShowWelcome] = useState(true)
   const isPopStateNavigation = useRef(false)
   const isInitialPageSync = useRef(true)
 
@@ -2822,6 +2848,10 @@ function App() {
       </Hero>
     </main>
   )
+
+  if (showWelcome) {
+    return <WelcomeScreen onEnter={() => setShowWelcome(false)} />
+  }
 
   return (
     <div className="marketplace-shell">

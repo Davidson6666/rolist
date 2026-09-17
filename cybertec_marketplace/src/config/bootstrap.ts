@@ -9,6 +9,7 @@ export const initializeDatabase = async () => {
   // esse dado posteriormente quando a regra de negócio exigir.
   await database.query('ALTER TABLE users ALTER COLUMN cpf DROP NOT NULL');
   await database.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS preco_anterior NUMERIC(10, 2)');
+  await database.query("UPDATE notifications SET lida = TRUE WHERE tipo = 'sistema' AND titulo = 'Nova solicitação de plano'");
 
   await database.query(`CREATE TABLE IF NOT EXISTS site_visits (
     id BIGSERIAL PRIMARY KEY,

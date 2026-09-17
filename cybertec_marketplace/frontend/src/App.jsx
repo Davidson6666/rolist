@@ -837,13 +837,21 @@ function App() {
             return () => window.clearInterval(timer)
           }, [loggedUser?.token, loggedUser?.admin])
 
-        // Limpa notificações do admin ao acessar a aba de pagamentos
-        useEffect(() => {
-          if (loggedUser?.admin && adminSection === 'payments' && adminNotifications.length > 0) {
+        const openAdminNotifications = async () => {
+          try {
+            const response = await fetch(`${API_URL}/notifications/read-all`, {
+              method: 'PUT',
+              headers: { Authorization: `Bearer ${loggedUser.token}` },
+            })
+            if (!response.ok) throw new Error('Não foi possível marcar as notificações como lidas.')
             setAdminNotifications([])
-            // NÃO chama read-all (marcaria tudo como lido)
+            setPage('admin')
+            setAdminSection('payments')
+            setProfileMenuOpen(false)
+          } catch (error) {
+            window.alert(error.message || 'Não foi possível abrir as notificações.')
           }
-        }, [adminSection, loggedUser?.admin, adminNotifications.length])
+        }
 
   const openProductDetail = async (product) => {
     setSelectedProduct(product)
@@ -2859,7 +2867,7 @@ function App() {
                           {conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0) > 0 && <span>{conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0)}</span>}
                         </AnimatedBorderButton>
                         {loggedUser.admin && adminNotifications.length > 0 && (
-                          <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Solicitações de plano pendentes" onClick={() => { setPage('admin'); setAdminSection('payments'); setProfileMenuOpen(false) }}>
+                          <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Solicitações de plano pendentes" onClick={openAdminNotifications}>
                             🔔
                             <span>{adminNotifications.length}</span>
                           </AnimatedBorderButton>

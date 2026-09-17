@@ -731,6 +731,7 @@ function App() {
             title: listing.titulo,
             description: listing.descricao,
             price: Number(listing.preco),
+            previousPrice: listing.preco_anterior ? Number(listing.preco_anterior) : null,
             location: listing.localizacao,
             condition: conditionFromApi[listing.condicao] || listing.condicao,
             image: listing.foto_principal,
@@ -1770,7 +1771,10 @@ function App() {
             <h3>{featuredProduct.title}</h3>
             <div className="mini-meta">
               <span>{featuredProduct.category}</span>
-              <strong>R$ {featuredProduct.price.toLocaleString('pt-BR')}</strong>
+              <div className="listing-price">
+                {featuredProduct.previousPrice && featuredProduct.previousPrice !== featuredProduct.price && <span>De R$ {featuredProduct.previousPrice.toLocaleString('pt-BR')} para</span>}
+                <strong>R$ {featuredProduct.price.toLocaleString('pt-BR')}</strong>
+              </div>
             </div>
           </div>
           <div className="carousel-controls">
@@ -1929,7 +1933,10 @@ function App() {
               <div className="location-row"><span>📍 {product.location}</span></div>
               {product.seller && <div className="location-row"><span>👤 Vendido por {product.seller}</span></div>}
               <div className="price-row">
-                <strong>R$ {product.price.toLocaleString('pt-BR')}</strong>
+                <div className="listing-price">
+                  {product.previousPrice && product.previousPrice !== product.price && <span>De R$ {product.previousPrice.toLocaleString('pt-BR')} para</span>}
+                  <strong>R$ {product.price.toLocaleString('pt-BR')}</strong>
+                </div>
                 <AnimatedBorderButton type="button" onClick={() => openProductDetail(product)}>Ver detalhes</AnimatedBorderButton>
               </div>
             </div>
@@ -1956,7 +1963,10 @@ function App() {
           <div className="detail-content">
             <div className="meta-row"><span>{selectedProduct.category}</span><span>{selectedProduct.condition}</span></div>
             <h1>{selectedProduct.title}</h1>
-            <p className="detail-price">R$ {selectedProduct.price.toLocaleString('pt-BR')}</p>
+            <div className="detail-price">
+              {selectedProduct.previousPrice && selectedProduct.previousPrice !== selectedProduct.price && <span>De R$ {selectedProduct.previousPrice.toLocaleString('pt-BR')} para</span>}
+              <strong>R$ {selectedProduct.price.toLocaleString('pt-BR')}</strong>
+            </div>
             <p className="location-row">📍 {selectedProduct.location}</p>
             {selectedProduct.seller && <p className="detail-seller">👤 Vendido por <strong>{selectedProduct.seller}</strong></p>}
             <section className="detail-description"><h2>Descrição do produto</h2><p>{selectedProduct.description || 'O vendedor não informou uma descrição adicional.'}</p></section>

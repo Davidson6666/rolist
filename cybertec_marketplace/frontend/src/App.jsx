@@ -442,6 +442,7 @@ function App() {
   const listingPlansTimelineRef = useRef(null)
   const publishInFlightRef = useRef(false)
   const paymentSubmitInFlightRef = useRef(false)
+  const profileMenuRef = useRef(null)
   const [page, setPage] = useState('home')
   const [showWelcome, setShowWelcome] = useState(() => window.sessionStorage.getItem(WELCOME_SESSION_KEY) !== 'true')
   const isPopStateNavigation = useRef(false)
@@ -512,6 +513,17 @@ function App() {
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [profileForm, setProfileForm] = useState({ name: '', phone: '', city: '', currentPassword: '', newPassword: '' })
   const [profileStatus, setProfileStatus] = useState('')
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined
+
+    const handleOutsidePointer = (event) => {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointer)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointer)
+  }, [profileMenuOpen])
   const [favoriteProducts, setFavoriteProducts] = useState(() => {
     const storedFavorites = window.localStorage.getItem('rolist-favorites')
     return storedFavorites ? JSON.parse(storedFavorites) : [1]
@@ -2909,7 +2921,7 @@ function App() {
             {darkMode ? '☀' : '☾'}
           </AnimatedBorderButton>
           {loggedUser ? (
-                      <div className="profile-menu-wrap">
+                      <div ref={profileMenuRef} className="profile-menu-wrap">
                         <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Abrir conversas" onClick={() => { setPage('conversations'); setProfileMenuOpen(false) }}>
                           💬
                           {conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0) > 0 && <span>{conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0)}</span>}

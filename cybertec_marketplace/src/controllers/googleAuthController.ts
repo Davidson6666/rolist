@@ -33,7 +33,7 @@ export const startGoogleAuth = (_req: Request, res: Response) => {
     secure: env.NODE_ENV === 'production',
     sameSite: 'lax',
     maxAge: 10 * 60 * 1000,
-    path: '/api/auth/google',
+    path: '/',
   });
 
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -51,7 +51,7 @@ export const finishGoogleAuth = async (req: Request, res: Response) => {
     const code = String(req.query.code || '');
     const state = String(req.query.state || '');
     const cookieState = getCookie(req, 'rolist_google_oauth_state');
-    res.clearCookie('rolist_google_oauth_state', { path: '/api/auth/google' });
+    res.clearCookie('rolist_google_oauth_state', { path: '/' });
     if (!code || !state || !sameState(state, cookieState)) return redirectError(res, 'Não foi possível validar o login com Google.');
     if (!configured()) return redirectError(res, 'Login com Google ainda não está configurado.');
 

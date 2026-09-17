@@ -4,6 +4,7 @@ import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
 import Hero from './components/ui/hero-button-expendable'
 import AuroraBackground from './components/ui/aurora-background'
+import LogoutConfirmationDialog from './components/ui/logout-confirmation-dialog'
 import { MessageCircle } from 'lucide-react'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -505,6 +506,7 @@ function App() {
   const [authSuccess, setAuthSuccess] = useState('')
   const [loggedUser, setLoggedUser] = useState(() => getSessionCookie())
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [profileForm, setProfileForm] = useState({ name: '', phone: '', city: '', currentPassword: '', newPassword: '' })
   const [profileStatus, setProfileStatus] = useState('')
   const [favoriteProducts, setFavoriteProducts] = useState(() => {
@@ -2956,7 +2958,7 @@ function App() {
                     <AnimatedBorderButton type="button" onClick={() => { setPage('returns'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Devolução</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={() => { setPage('cookies'); setProfileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Cookies</AnimatedBorderButton>
                   </div>
-                  <AnimatedBorderButton type="button" className="profile-logout" onClick={() => { clearSessionCookie(); setLoggedUser(null); setProfileMenuOpen(false) }}>
+                  <AnimatedBorderButton type="button" className="profile-logout" onClick={() => setLogoutDialogOpen(true)}>
                     Sair da conta
                   </AnimatedBorderButton>
                 </div>
@@ -2972,6 +2974,16 @@ function App() {
           </AnimatedBorderButton>
         </div>
       </header>
+      <LogoutConfirmationDialog
+        open={logoutDialogOpen}
+        onCancel={() => setLogoutDialogOpen(false)}
+        onConfirm={() => {
+          clearSessionCookie()
+          setLoggedUser(null)
+          setLogoutDialogOpen(false)
+          setProfileMenuOpen(false)
+        }}
+      />
 
       {page === 'plans'
         ? renderPlansPage()

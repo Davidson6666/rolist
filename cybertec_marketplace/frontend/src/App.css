@@ -1203,9 +1203,16 @@ body.theme-dark .detail-image { background: #f6f7f8; }
   gap: 22px;
 }
 
-.my-products-search { display: flex; align-items: center; gap: 14px; max-width: 760px; margin: 0 auto 24px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); }
+.my-products-toolbar { display: grid; gap: 12px; max-width: 900px; margin: 0 auto 24px; }
+.my-products-search { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel); }
 .my-products-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
 .my-products-search span { color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.listing-status-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.listing-status-filters button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: .82rem; font-weight: 750; cursor: pointer; }
+.listing-status-filters button span { min-width: 20px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: .72rem; text-align: center; }
+.listing-status-filters button.active { border-color: rgba(22, 133, 245, .7); background: rgba(22, 133, 245, .13); color: var(--text); }
+.listing-price { display: grid; gap: 2px; }
+.listing-price span { color: #9aaabd; font-size: .76rem; font-weight: 700; }
 .sell-from-card { width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(93, 225, 167, .35); border-radius: var(--radius-sm); background: rgba(64, 211, 155, .1); color: #99f0d0; font: inherit; font-weight: 800; cursor: pointer; }
 .sell-from-card:hover { background: rgba(64, 211, 155, .18); }
 .listing-status-action { width: 100%; margin-top: 9px; padding: 9px 12px; border: 1px solid rgba(255, 210, 125, .32); border-radius: var(--radius-sm); background: rgba(255, 202, 104, .08); color: #ffe0a6; font: inherit; font-size: .88rem; font-weight: 750; cursor: pointer; }

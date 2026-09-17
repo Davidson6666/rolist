@@ -153,6 +153,7 @@ export const update = async (id: string, vendedor_id: string, data: Partial<List
   }
 
   if (data.preco !== undefined) {
+    updates.push(`preco_anterior = CASE WHEN preco <> $${paramIndex} THEN preco ELSE preco_anterior END`);
     updates.push(`preco = $${paramIndex}`);
     params.push(data.preco);
     paramIndex++;

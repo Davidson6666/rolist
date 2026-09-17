@@ -143,6 +143,7 @@ CREATE TABLE IF NOT EXISTS listings (
   titulo VARCHAR(255) NOT NULL,
   descricao TEXT NOT NULL,
   preco NUMERIC(10, 2) NOT NULL CHECK (preco > 0),
+  preco_anterior NUMERIC(10, 2),
   condicao listing_condition,
   localizacao VARCHAR(255),
   status listing_status NOT NULL DEFAULT 'pendente_aprovacao',

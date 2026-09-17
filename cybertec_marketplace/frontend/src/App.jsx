@@ -461,6 +461,7 @@ function App() {
   const [catalogPage, setCatalogPage] = useState(1)
   const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem('rolist-theme') === 'dark')
   const [authMode, setAuthMode] = useState('login')
+  const [myProductsStatusFilter, setMyProductsStatusFilter] = useState('todos')
   const [cookieConsent, setCookieConsent] = useState(() => window.localStorage.getItem('rolist-cookie-consent'))
   const inactivityTimerRef = useRef(null)
   const INACTIVITY_LIMIT_MS = 60 * 60 * 1000
@@ -764,6 +765,7 @@ function App() {
         id: listing.id,
         title: listing.titulo,
         price: Number(listing.preco),
+        previousPrice: listing.preco_anterior ? Number(listing.preco_anterior) : null,
         location: listing.localizacao,
         condition: conditionFromApi[listing.condicao] || listing.condicao,
         image: listing.foto_principal,
@@ -1506,7 +1508,6 @@ function App() {
         return existing ? current.map((item) => item.id === product.id ? reactivated : item) : [reactivated, ...current]
       })
       if (status === 'removido') {
-        setMyListings((current) => current.filter((item) => item.id !== product.id))
         setPublishedListings((current) => current.filter((item) => item.id !== product.id))
       }
     } catch (error) {
@@ -1546,6 +1547,7 @@ function App() {
       const updated = {
         title: data.titulo || listingForm.title.trim(),
         price: Number(data.preco || listingForm.price),
+        previousPrice: data.preco_anterior ? Number(data.preco_anterior) : null,
         location: data.localizacao || normalizeLocation(listingForm.location),
         condition: conditionFromApi[data.condicao] || listingForm.condition,
         category: categoryNamesById[data.categoria_id] || listingForm.category,
@@ -2278,9 +2280,17 @@ function App() {
     }
 
     if (page === 'my-products') {
+      const statusFilters = [
+        { id: 'todos', label: 'Todos' },
+        { id: 'ativo', label: 'Ativos' },
+        { id: 'pausado', label: 'Pausados' },
+        { id: 'removido', label: 'Excluídos' },
+      ]
+      const selectedStatus = myProductsStatusFilter
       const ownProducts = myListings.filter((product) => {
         const term = myProductsSearch.trim().toLocaleLowerCase('pt-BR')
-        return !term || `${product.title} ${product.category} ${product.status}`.toLocaleLowerCase('pt-BR').includes(term)
+        const matchesStatus = selectedStatus === 'todos' || product.status === selectedStatus
+        return matchesStatus && (!term || `${product.title} ${product.category} ${product.status}`.toLocaleLowerCase('pt-BR').includes(term))
       })
       return (
         <main className="user-page">
@@ -2291,7 +2301,12 @@ function App() {
           </section>
           {myListings.length ? (
             <>
-            <div className="my-products-search"><input type="search" value={myProductsSearch} onChange={(event) => setMyProductsSearch(event.target.value)} placeholder="Buscar nos meus produtos..." /><span>{ownProducts.length} anúncio{ownProducts.length === 1 ? '' : 's'}</span></div>
+            <div className="my-products-toolbar">
+              <div className="my-products-search"><input type="search" value={myProductsSearch} onChange={(event) => setMyProductsSearch(event.target.value)} placeholder="Buscar nos meus produtos..." /><span>{ownProducts.length} anúncio{ownProducts.length === 1 ? '' : 's'}</span></div>
+              <div className="listing-status-filters" role="tablist" aria-label="Filtrar anúncios por status">
+                {statusFilters.map((filter) => <button key={filter.id} type="button" className={selectedStatus === filter.id ? 'active' : ''} onClick={() => setMyProductsStatusFilter(filter.id)}>{filter.label}<span>{myListings.filter((item) => filter.id === 'todos' || item.status === filter.id).length}</span></button>)}
+              </div>
+            </div>
             <div className="saved-products-grid">
               {ownProducts.map((product) => (
                 <article key={product.id} className="product-card">
@@ -2312,12 +2327,16 @@ function App() {
                     <h3>{product.title}</h3>
                     <div className="location-row"><span>📍 {product.location}</span></div>
                     <div className="price-row">
-                      <strong>R$ {product.price.toLocaleString('pt-BR')}</strong>
+                      <div className="listing-price">
+                        {product.previousPrice && product.previousPrice !== product.price && <span>De R$ {product.previousPrice.toLocaleString('pt-BR')} para</span>}
+                        <strong>R$ {product.price.toLocaleString('pt-BR')}</strong>
+                      </div>
                       <AnimatedBorderButton type="button" onClick={() => handleEditListing(product)}>Editar</AnimatedBorderButton>
                     </div>
                     {product.status === 'ativo' && <AnimatedBorderButton className="sell-from-card" type="button" onClick={() => openSaleFromMyProducts(product)}>✓ Confirmar venda</AnimatedBorderButton>}
                     {product.status === 'ativo' && <AnimatedBorderButton className="listing-status-action" type="button" onClick={() => updateMyListingStatus(product, 'pausado')}>❚❚ Pausar anúncio</AnimatedBorderButton>}
                     {product.status === 'pausado' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>▶ Reativar anúncio</AnimatedBorderButton>}
+                    {product.status === 'removido' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>↻ Reativar anúncio</AnimatedBorderButton>}
                     {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}>✕ Excluir anúncio</AnimatedBorderButton>}
                     {product.status === 'vendido' && <p className="listing-status-final">✓ Venda concluída</p>}
                   </div>

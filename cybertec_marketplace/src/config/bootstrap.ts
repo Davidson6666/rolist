@@ -8,6 +8,7 @@ export const initializeDatabase = async () => {
   // não possuem CPF no primeiro acesso. Vendedores continuam podendo informar
   // esse dado posteriormente quando a regra de negócio exigir.
   await database.query('ALTER TABLE users ALTER COLUMN cpf DROP NOT NULL');
+  await database.query('ALTER TABLE listings ADD COLUMN IF NOT EXISTS preco_anterior NUMERIC(10, 2)');
 
   await database.query(`CREATE TABLE IF NOT EXISTS site_visits (
     id BIGSERIAL PRIMARY KEY,

@@ -20,6 +20,7 @@ export interface Listing {
   titulo: string;
   descricao?: string;
   preco: number;
+  preco_anterior?: number;
   status: string;
   destacado: boolean;
   condicao?: string;

@@ -355,7 +355,7 @@ export const updateMyListingStatus = async (req: Request, res: Response) => {
       [id, req.user!.id]
     );
     if (!current.rows.length) return res.status(404).json({ error: 'Anúncio não encontrado ou não autorizado.' });
-    if (current.rows[0].status === 'vendido' || current.rows[0].status === 'removido') {
+    if (current.rows[0].status === 'vendido' || (current.rows[0].status === 'removido' && status !== 'ativo')) {
       return res.status(400).json({ error: 'Este anúncio não pode mais ser alterado.' });
     }
 

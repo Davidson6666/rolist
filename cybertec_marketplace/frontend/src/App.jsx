@@ -5,6 +5,7 @@ import { AnimatedBorderButton } from './components/ui/button-border'
 import Hero from './components/ui/hero-button-expendable'
 import AuroraBackground from './components/ui/aurora-background'
 import LogoutConfirmationDialog from './components/ui/logout-confirmation-dialog'
+import TextEffect from './components/ui/text-effect'
 import { MessageCircle } from 'lucide-react'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields } from './types/categories'
@@ -1742,7 +1743,7 @@ function App() {
       <section className="hero-section">
         <div className="hero-copy">
           <span className="eyebrow">Tecnologia em movimento</span>
-          <h1>Encontre gadgets, PCs e acessórios com o melhor custo-benefício.</h1>
+          <h1><TextEffect preset="blur">Encontre gadgets, PCs e acessórios com o melhor custo-benefício.</TextEffect></h1>
           <p>
             O marketplace que conecta compradores e vendedores de tecnologia em uma experiência
             moderna, rápida e confiável.

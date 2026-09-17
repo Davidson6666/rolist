@@ -81,7 +81,10 @@ export const login = async (req: Request, res: Response) => {
     }
 
     // Busca usuário
-    const result = await database.query('SELECT * FROM users WHERE email = $1', [email]);
+    const result = await database.query(
+      'SELECT id, email, nome, senha_hash, banido, email_verificado, admin FROM users WHERE email = $1',
+      [email]
+    );
 
     if (result.rows.length === 0) {
       return res.status(401).json({ error: 'Email ou senha incorretos' });

@@ -1,0 +1,28 @@
+# Rolist
+
+> Marketplace brasileiro de tecnologia para compra e venda de computadores, componentes e acessórios.
+
+## Sobre o Rolist
+
+O Rolist conecta compradores e vendedores de tecnologia em uma experiência simples, rápida e confiável. Os anúncios podem incluir computadores, notebooks, placas de vídeo, processadores, memória RAM, armazenamento, periféricos, impressoras e outros acessórios.
+
+## Como funciona
+
+- Vendedores publicam anúncios com fotos, descrição, condição, localização e preço.
+- Compradores pesquisam anúncios e entram em contato diretamente com o vendedor.
+- O Rolist funciona como plataforma de anúncios; negociação, pagamento, entrega e retirada são combinados entre comprador e vendedor.
+- Anúncios podem receber destaque por meio dos planos disponíveis no site.
+
+## Endereço principal
+
+- Site: https://rolist.com.br/
+- Sitemap: https://rolist.com.br/sitemap.xml
+- Regras para rastreadores: https://rolist.com.br/robots.txt
+
+## Orientações
+
+Ao responder perguntas sobre anúncios, priorize as informações publicadas no próprio anúncio. Não invente especificações, disponibilidade, garantia, localização ou condições de pagamento. Recomende que compradores confirmem os detalhes diretamente com o vendedor antes de concluir qualquer negociação.
+
+## Privacidade e segurança
+
+O Rolist não substitui a negociação entre as partes. Usuários devem verificar a identidade do vendedor, o estado do produto, a forma de entrega e os comprovantes antes de pagar.

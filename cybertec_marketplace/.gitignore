@@ -2,8 +2,11 @@ node_modules/
 dist/
 .env
 .env.local
+.env.*
+!.env.example
 .env.*.local
 *.log
+*.zip
 .DS_Store
 .vscode/
 .idea/

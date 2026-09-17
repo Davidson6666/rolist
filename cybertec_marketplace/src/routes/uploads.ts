@@ -13,6 +13,11 @@ router.post('/listing-image', rateLimit({ windowMs: 60_000, maxRequests: 10, mes
     return res.status(400).json({ error: 'Envie uma imagem válida.' });
   }
 
+  const [, encodedImage = ''] = image.split(',', 2);
+  if (!encodedImage || encodedImage.length > 880_000 || !/^[A-Za-z0-9+/=]+$/.test(encodedImage)) {
+    return res.status(400).json({ error: 'Arquivo de imagem inválido.' });
+  }
+
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return res.status(503).json({ error: 'O envio de imagens não está configurado no servidor.' });
   }

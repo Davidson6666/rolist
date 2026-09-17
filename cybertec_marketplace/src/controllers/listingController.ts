@@ -298,7 +298,27 @@ export const updateListing = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const vendedor_id = req.user?.id;
-    const data = { ...req.body };
+    const body = req.body || {};
+    const data: Record<string, unknown> = {};
+    for (const field of ['titulo', 'descricao', 'preco', 'condicao', 'categoria_id', 'localizacao', 'brand_name', 'fotos']) {
+      if (body[field] !== undefined) data[field] = body[field];
+    }
+
+    if (typeof data.titulo === 'string') data.titulo = sanitizeInput(data.titulo);
+    if (typeof data.descricao === 'string') data.descricao = sanitizeInput(data.descricao);
+    if (typeof data.localizacao === 'string') data.localizacao = sanitizeInput(data.localizacao);
+    if (data.titulo !== undefined && (String(data.titulo).length < 10 || String(data.titulo).length > 200)) {
+      return res.status(400).json({ error: 'Título deve ter entre 10 e 200 caracteres.' });
+    }
+    if (data.descricao !== undefined && (String(data.descricao).length < 20 || String(data.descricao).length > 5000)) {
+      return res.status(400).json({ error: 'Descrição deve ter entre 20 e 5000 caracteres.' });
+    }
+    if (data.preco !== undefined && (!Number.isFinite(Number(data.preco)) || Number(data.preco) <= 0 || Number(data.preco) > 10_000_000)) {
+      return res.status(400).json({ error: 'Preço deve ser maior que 0.' });
+    }
+    if (data.condicao !== undefined && !['novo', 'usado', 'seminovo', 'para_pecas'].includes(String(data.condicao))) {
+      return res.status(400).json({ error: 'Condição do anúncio inválida.' });
+    }
 
     // A tela de edição recebe a marca como texto. Reaproveitamos a mesma
     // resolução usada na publicação para permitir alterar esse campo.
@@ -326,7 +346,17 @@ export const updateListing = async (req: Request, res: Response) => {
     }
 
     if (Array.isArray(data.fotos)) {
-      const fotos = data.fotos.filter((foto: unknown) => typeof foto === 'string' && foto.trim()).slice(0, 6);
+      const fotos = data.fotos
+        .filter((foto: unknown) => {
+          if (typeof foto !== 'string' || foto.length > 2_000) return false;
+          try {
+            const parsed = new URL(foto);
+            return parsed.protocol === 'https:' && parsed.hostname.endsWith('cloudinary.com');
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, 6);
       if (!fotos.length) return res.status(400).json({ error: 'Mantenha ao menos uma foto no anúncio.' });
       await database.query('DELETE FROM listing_images WHERE listing_id = $1', [id]);
       await Promise.all(fotos.map((url: string, ordem: number) => database.query(

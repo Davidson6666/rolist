@@ -25,10 +25,14 @@ export const env = {
   DB_USER: process.env.DB_USER || 'postgres',
   DB_PASSWORD: process.env.DB_PASSWORD || '',
   DB_NAME: process.env.DB_NAME || 'cybertec-marketplace',
+  DB_SSL: process.env.DB_SSL === 'true',
+  DB_SSL_REJECT_UNAUTHORIZED: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
   // Desenvolvimento sem .env recebe uma chave aleatória por execução, nunca
   // uma senha padrão previsível. Sessões locais expiram ao reiniciar, o que é
   // intencional nesse cenário.
   JWT_SECRET: jwtSecret || randomBytes(48).toString('base64url'),
+  JWT_ISSUER: process.env.JWT_ISSUER || 'rolist-api',
+  JWT_AUDIENCE: process.env.JWT_AUDIENCE || 'rolist-web',
   // O cadastro não deve depender do SES. A confirmação por WhatsApp passa a
   // ser o canal de aviso configurável; e-mail continua sendo o identificador
   // de login, mas não bloqueia a criação da conta.

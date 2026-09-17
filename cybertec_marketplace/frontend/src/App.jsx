@@ -411,6 +411,8 @@ const getCategoryFromTitle = (title) => {
   return categoryKeywords.find(({ terms }) => terms.some((term) => normalizedTitle.includes(term)))?.category || null
 }
 
+const WELCOME_SESSION_KEY = 'rolist-welcome-seen'
+
 function WelcomeScreen({ onEnter }) {
   return (
     <AuroraBackground className="welcome-screen">
@@ -441,7 +443,7 @@ function App() {
   const publishInFlightRef = useRef(false)
   const paymentSubmitInFlightRef = useRef(false)
   const [page, setPage] = useState('home')
-  const [showWelcome, setShowWelcome] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(() => window.sessionStorage.getItem(WELCOME_SESSION_KEY) !== 'true')
   const isPopStateNavigation = useRef(false)
   const isInitialPageSync = useRef(true)
 
@@ -2853,7 +2855,10 @@ function App() {
   )
 
   if (showWelcome) {
-    return <WelcomeScreen onEnter={() => setShowWelcome(false)} />
+    return <WelcomeScreen onEnter={() => {
+      window.sessionStorage.setItem(WELCOME_SESSION_KEY, 'true')
+      setShowWelcome(false)
+    }} />
   }
 
   return (

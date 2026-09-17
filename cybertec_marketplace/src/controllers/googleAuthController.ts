@@ -90,7 +90,7 @@ export const finishGoogleAuth = async (req: Request, res: Response) => {
     }
 
     const url = new URL(frontendUrl());
-    url.hash = `google_auth_token=${encodeURIComponent(generateToken(user.id))}`;
+    url.searchParams.set('google_auth_token', generateToken(user.id));
     return res.redirect(url.toString());
   } catch (error) {
     console.error('Falha no OAuth do Google:', error instanceof Error ? error.message : error);

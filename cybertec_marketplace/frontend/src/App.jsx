@@ -594,12 +594,16 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.slice(1))
-    const token = params.get('google_auth_token')
-    const error = params.get('google_auth_error')
+    const hashParams = new URLSearchParams(window.location.hash.slice(1))
+    const queryParams = new URLSearchParams(window.location.search)
+    const token = hashParams.get('google_auth_token') || queryParams.get('google_auth_token')
+    const error = hashParams.get('google_auth_error') || queryParams.get('google_auth_error')
     if (!token && !error) return
 
-    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`)
+    queryParams.delete('google_auth_token')
+    queryParams.delete('google_auth_error')
+    const cleanQuery = queryParams.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}`)
     if (error) {
       setAuthError(error)
       setAuthMode('login')

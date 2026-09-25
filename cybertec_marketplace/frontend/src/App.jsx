@@ -8,7 +8,8 @@ import LogoutConfirmationDialog from './components/ui/logout-confirmation-dialog
 import TextEffect from './components/ui/text-effect'
 import { MessageCircle } from 'lucide-react'
 import { uploadImages } from './services/cloudinary'
-import { getCategoryFields } from './types/categories'
+import { getCategoryFields, groupCategoryFields, serializeSpecValue, parseSpecValue, formatSpecValue } from './types/categories'
+import ImageCarousel from './components/ImageCarousel'
 
 const categories = [
   'Todos',
@@ -69,6 +70,37 @@ const categoryIds = {
   'Impressoras': 20, 'Acessórios': 21,
 }
 const categoryNamesById = Object.fromEntries(Object.entries(categoryIds).map(([name, id]) => [id, name]))
+
+// Todas as fotos do anúncio, na ordem definida pelo vendedor.
+const listingImages = (listing, detailPhotos) => {
+  const photos = (detailPhotos?.length ? detailPhotos : listing?.fotos) || []
+  const clean = photos.filter((photo) => typeof photo === 'string' && photo)
+  if (clean.length) return clean
+  return listing?.foto_principal ? [listing.foto_principal] : []
+}
+
+// Especificações salvas (chave/valor) com o rótulo do campo da categoria.
+const describeSpecs = (specs = [], category = '') => {
+  const fields = getCategoryFields(category)
+  return specs
+    .map((spec) => {
+      const field = fields.find((item) => item.id === spec.chave)
+      const value = formatSpecValue(spec.valor)
+      if (!value) return null
+      const label = field?.label || spec.chave.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase())
+      return { key: spec.chave, label, value, group: field?.group || 'Outras informações', order: field ? fields.indexOf(field) : 999 }
+    })
+    .filter(Boolean)
+    .sort((first, second) => first.order - second.order)
+}
+
+// Converte o formulário de especificações no formato salvo pela API.
+const serializeSpecifications = (category, values) => {
+  const fields = getCategoryFields(category)
+  return Object.fromEntries(Object.entries(values)
+    .map(([key, value]) => [key, serializeSpecValue(fields.find((field) => field.id === key), value)])
+    .filter(([, value]) => value !== ''))
+}
 const brandIds = {
   Intel: 1, AMD: 2, NVIDIA: 3, Kingston: 4, Corsair: 5, ASUS: 6, Gigabyte: 7,
   MSI: 8, Samsung: 9, WD: 10, Seagate: 11, Razer: 12, Logitech: 13,
@@ -447,6 +479,8 @@ function App() {
   const [showWelcome, setShowWelcome] = useState(() => window.sessionStorage.getItem(WELCOME_SESSION_KEY) !== 'true')
   const isPopStateNavigation = useRef(false)
   const isInitialPageSync = useRef(true)
+  // Quantas telas do próprio site existem antes da atual no histórico.
+  const historyDepthRef = useRef(0)
 
   useEffect(() => {
     if (isInitialPageSync.current) {
@@ -459,8 +493,9 @@ function App() {
       return
     }
 
+    historyDepthRef.current += 1
     window.history.pushState(
-      { page },
+      { page, depth: historyDepthRef.current },
       '',
       `${window.location.pathname}${window.location.search}`,
     )
@@ -475,12 +510,26 @@ function App() {
 
     const handlePopState = (event) => {
       isPopStateNavigation.current = true
+      historyDepthRef.current = Number(event.state?.depth) || 0
       setPage(event.state?.page || 'home')
+      window.scrollTo({ top: 0 })
     }
 
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
+
+  // Botão "Voltar" padrão das telas internas: volta para a tela anterior do
+  // site; se a pessoa chegou direto (link compartilhado), vai para o início.
+  const goBack = () => {
+    setProfileMenuOpen(false)
+    if (historyDepthRef.current > 0) {
+      window.history.back()
+      return
+    }
+    setPage('home')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('Todos')
@@ -543,7 +592,9 @@ function App() {
   const [listingPhotos, setListingPhotos] = useState([])
   const [listingPhotoPreviews, setListingPhotoPreviews] = useState([])
   const [listingPhotoError, setListingPhotoError] = useState('')
+  const [listingSpecError, setListingSpecError] = useState('')
   const [listingSpecifications, setListingSpecifications] = useState({})
+  const [customSpecFields, setCustomSpecFields] = useState({})
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false)
   const [listingPublished, setListingPublished] = useState(false)
   const [listingPlanDeclined, setListingPlanDeclined] = useState(false)
@@ -747,6 +798,7 @@ function App() {
             location: listing.localizacao,
             condition: conditionFromApi[listing.condicao] || listing.condicao,
             image: listing.foto_principal,
+            images: listingImages(listing),
             badge: listing.destacado ? 'Destaque' : 'Sem plano',
             category: categoryNamesById[listing.categoria_id] || listing.categoria_nome || 'Acessórios',
             // A API fornece o autor do anúncio. Enquanto a instância local da
@@ -781,7 +833,9 @@ function App() {
           location: listing.localizacao,
           condition: conditionFromApi[listing.condicao] || listing.condicao,
           image: detail.fotos?.[0] || listing.foto_principal,
-          images: detail.fotos || (listing.foto_principal ? [listing.foto_principal] : []),
+          images: listingImages(listing, detail.fotos),
+          specs: detail.specs || [],
+          previousPrice: listing.preco_anterior ? Number(listing.preco_anterior) : null,
           category: categoryNamesById[listing.categoria_id] || listing.categoria_nome || 'Acessórios',
           seller: listing.vendedor_nome,
           sellerId: listing.vendedor_id,
@@ -813,6 +867,7 @@ function App() {
         location: listing.localizacao,
         condition: conditionFromApi[listing.condicao] || listing.condicao,
         image: listing.foto_principal,
+        images: listingImages(listing),
         category: listing.categoria_nome || 'Sem categoria',
         seller: listing.vendedor_nome,
         sellerId: listing.vendedor_id,
@@ -918,7 +973,8 @@ function App() {
         seller: listing.vendedor_nome || current.seller,
         sellerId: listing.vendedor_id || current.sellerId,
         status: listing.status || current.status,
-        images: detail.fotos || (current.image ? [current.image] : []),
+        images: listingImages({ foto_principal: current.image, fotos: current.images }, detail.fotos),
+        specs: detail.specs || [],
       }))
     } catch {
       // Mantém os dados do card quando o carregamento extra falhar.
@@ -1278,15 +1334,143 @@ function App() {
   const handleListingCategory = (category) => {
     handleListingField('category', category)
     setListingSpecifications({})
+    setCustomSpecFields({})
+    setListingSpecError('')
   }
 
   const handleListingSpecification = (field, value) => {
     setListingSpecifications((current) => ({ ...current, [field]: value }))
+    setListingSpecError('')
+  }
+
+  // Lista com opção "Outro (digitar)": ao escolher essa opção, o campo vira
+  // um texto livre para modelos antigos ou valores fora da lista.
+  const handleSpecSelect = (field, value) => {
+    if (value === '__custom__') {
+      setCustomSpecFields((current) => ({ ...current, [field]: true }))
+      handleListingSpecification(field, '')
+      return
+    }
+    setCustomSpecFields((current) => ({ ...current, [field]: false }))
+    handleListingSpecification(field, value)
+  }
+
+  const toggleSpecOption = (field, option) => {
+    setListingSpecifications((current) => {
+      const selected = Array.isArray(current[field]) ? current[field] : []
+      const next = selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option]
+      return { ...current, [field]: next }
+    })
+  }
+
+  const renderSpecField = (field) => {
+    const value = listingSpecifications[field.id]
+    const id = `spec-${field.id}`
+    const label = <label htmlFor={id}>{field.label}{field.required && <span className="spec-required" aria-hidden="true"> *</span>}</label>
+
+    if (field.type === 'checkbox') {
+      return (
+        <div className="field" key={field.id}>
+          <span className="spec-label">{field.label}</span>
+          <label className="listing-checkbox" htmlFor={id}>
+            <input id={id} type="checkbox" checked={value === true || value === 'true' || value === 'Sim'} onChange={(event) => handleListingSpecification(field.id, event.target.checked)} />
+            Sim
+          </label>
+        </div>
+      )
+    }
+
+    if (field.type === 'multiselect') {
+      const selected = Array.isArray(value) ? value : []
+      const extras = selected.filter((item) => !field.options?.includes(item))
+      return (
+        <fieldset className="field field-full spec-multiselect" key={field.id}>
+          <legend>{field.label}{field.required && <span className="spec-required" aria-hidden="true"> *</span>} <small>(marque todas que se aplicam)</small></legend>
+          <div className="spec-chips">
+            {[...(field.options || []), ...extras].map((option) => (
+              <label key={option} className={`spec-chip${selected.includes(option) ? ' active' : ''}`}>
+                <input type="checkbox" checked={selected.includes(option)} onChange={() => toggleSpecOption(field.id, option)} />
+                {option}
+              </label>
+            ))}
+          </div>
+          <input
+            className="spec-chip-extra"
+            type="text"
+            placeholder="Outro? Digite e pressione Enter"
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              const option = event.currentTarget.value.trim().replace(/,/g, ' ')
+              if (option && !selected.includes(option)) toggleSpecOption(field.id, option)
+              event.currentTarget.value = ''
+            }}
+          />
+        </fieldset>
+      )
+    }
+
+    if (field.type === 'select') {
+      const hasValue = value !== undefined && value !== null && value !== ''
+      const isCustom = !field.noCustom && (customSpecFields[field.id] || (hasValue && !field.options?.includes(value)))
+      return (
+        <div className="field" key={field.id}>
+          {label}
+          <select id={id} value={isCustom ? '__custom__' : (value ?? '')} onChange={(event) => handleSpecSelect(field.id, event.target.value)}>
+            <option value="">Selecione</option>
+            {field.options?.map((option) => <option value={option} key={option}>{option}</option>)}
+            {!field.noCustom && <option value="__custom__">{field.customLabel || 'Outro (digitar)'}</option>}
+          </select>
+          {isCustom && (
+            <input
+              className="spec-custom-input"
+              type={field.customType === 'number' ? 'number' : 'text'}
+              min={field.customType === 'number' ? '0' : undefined}
+              value={value ?? ''}
+              autoFocus={customSpecFields[field.id] && !hasValue}
+              onChange={(event) => handleListingSpecification(field.id, event.target.value)}
+              placeholder={field.customPlaceholder || 'Digite o valor'}
+              aria-label={`${field.label} (personalizado)`}
+            />
+          )}
+        </div>
+      )
+    }
+
+    if (field.type === 'textarea') {
+      return (
+        <div className="field field-full" key={field.id}>
+          {label}
+          <textarea id={id} rows="3" value={value ?? ''} onChange={(event) => handleListingSpecification(field.id, event.target.value)} placeholder={field.placeholder} />
+        </div>
+      )
+    }
+
+    return (
+      <div className="field" key={field.id}>
+        {label}
+        <input id={id} type={field.type === 'number' ? 'number' : 'text'} step={field.type === 'number' ? 'any' : undefined} min={field.type === 'number' ? '0' : undefined} value={value ?? ''} onChange={(event) => handleListingSpecification(field.id, event.target.value)} placeholder={field.placeholder} />
+      </div>
+    )
   }
 
   const handleListingSubmit = async (event) => {
     event.preventDefault()
     if (!listingForm.title.trim() || !listingForm.price || !listingForm.location.trim() || !listingForm.description.trim()) return
+
+    const missingField = getCategoryFields(listingForm.category).find((field) => {
+      if (!field.required) return false
+      const value = listingSpecifications[field.id]
+      if (field.type === 'multiselect') return !Array.isArray(value) || value.length === 0
+      if (field.type === 'checkbox') return value !== true && value !== 'true' && value !== 'Sim'
+      return value === undefined || value === null || String(value).trim() === ''
+    })
+    if (missingField) {
+      setListingSpecError(`Preencha o campo obrigatório: ${missingField.label}.`)
+      return
+    }
+    setListingSpecError('')
+
     if (listingPhotoPreviews.length === 0) {
       setListingPhotoError('Adicione pelo menos uma foto real do produto para continuar.')
       return
@@ -1353,7 +1537,7 @@ function App() {
           brand_name: brand,
           localizacao: normalizeLocation(listingForm.location),
           fotos,
-          campos_dinamicos: listingSpecifications,
+          campos_dinamicos: serializeSpecifications(listingForm.category, listingSpecifications),
         }),
       })
       const data = await response.json()
@@ -1366,6 +1550,7 @@ function App() {
       location: listingForm.location,
       condition: listingForm.condition,
       image: fotos[0],
+      images: fotos,
       badge: plan?.name || 'Sem plano',
       category: listingForm.category,
       seller: loggedUser.name,
@@ -1509,7 +1694,9 @@ function App() {
       const listing = data.listing || data
       const brand = listing.brand_nome || listing.brand_name || product.brand || Object.entries(brandIds)
         .find(([, id]) => id === listing.brand_id)?.[0] || ''
-      const specs = Object.fromEntries((data.specs || []).map((spec) => [spec.chave, spec.valor]))
+      const editCategory = listing.categoria_nome || product.category || categoryNamesById[listing.categoria_id] || 'Acessórios'
+      const editFields = getCategoryFields(editCategory)
+      const specs = Object.fromEntries((data.specs || []).map((spec) => [spec.chave, parseSpecValue(editFields.find((field) => field.id === spec.chave), spec.valor)]))
       const fotos = data.fotos?.length ? data.fotos : (product.image ? [product.image] : [])
 
       setListingForm({
@@ -1522,6 +1709,8 @@ function App() {
         description: listing.descricao || '',
       })
       setListingSpecifications(specs)
+      setCustomSpecFields({})
+      setListingSpecError('')
       setListingPhotos(fotos)
       setListingPhotoPreviews(fotos)
       setListingPhotoError('')
@@ -1592,6 +1781,7 @@ function App() {
           brand_name: normalizeBrand(listingForm.brand),
           localizacao: normalizeLocation(listingForm.location),
           fotos,
+          campos_dinamicos: serializeSpecifications(listingForm.category, listingSpecifications),
         }),
       })
       const data = await response.json()
@@ -1603,6 +1793,8 @@ function App() {
         location: data.localizacao || normalizeLocation(listingForm.location),
         condition: conditionFromApi[data.condicao] || listingForm.condition,
         category: categoryNamesById[data.categoria_id] || listingForm.category,
+        image: fotos[0],
+        images: fotos,
       }
       setMyListings((current) => current.map((item) => item.id === editingListingId ? { ...item, ...updated } : item))
       setPublishedListings((current) => current.map((item) => item.id === editingListingId ? { ...item, ...updated } : item))
@@ -1933,7 +2125,7 @@ function App() {
               >
                 <MessageCircle size={18} aria-hidden="true" />
               </AnimatedBorderButton>
-              <img src={product.image} alt={product.title} />
+              <ImageCarousel images={product.images?.length ? product.images : [product.image]} alt={product.title} />
             </div>
 
             <div className="product-body">
@@ -1967,11 +2159,18 @@ function App() {
   const renderProductDetail = () => {
     if (!selectedProduct) return null
     const isOwner = selectedProduct.sellerId === loggedUser?.id
+    const specGroups = describeSpecs(selectedProduct.specs, selectedProduct.category).reduce((groups, item) => {
+      const existing = groups.find((entry) => entry.group === item.group)
+      if (existing) existing.items.push(item)
+      else groups.push({ group: item.group, items: [item] })
+      return groups
+    }, [])
     return (
       <main className="detail-page">
-        <AnimatedBorderButton type="button" className="text-link" onClick={() => setPage('home')}>← Voltar aos anúncios</AnimatedBorderButton>
         <section className="detail-card">
-          <div className="detail-image">{selectedProduct.image && <img src={selectedProduct.image} alt={selectedProduct.title} />}</div>
+          <div className="detail-image">
+            <ImageCarousel images={selectedProduct.images?.length ? selectedProduct.images : [selectedProduct.image]} alt={selectedProduct.title} showThumbs interval={4500} />
+          </div>
           <div className="detail-content">
             <div className="meta-row"><span>{selectedProduct.category}</span><span>{selectedProduct.condition}</span></div>
             <h1>{selectedProduct.title}</h1>
@@ -1982,6 +2181,17 @@ function App() {
             <p className="location-row">📍 {selectedProduct.location}</p>
             {selectedProduct.seller && <p className="detail-seller">👤 Vendido por <strong>{selectedProduct.seller}</strong></p>}
             <section className="detail-description"><h2>Descrição do produto</h2><p>{selectedProduct.description || 'O vendedor não informou uma descrição adicional.'}</p></section>
+            {specGroups.length > 0 && <section className="detail-specs">
+              <h2>Ficha técnica</h2>
+              {specGroups.map(({ group, items }) => (
+                <div className="detail-specs-group" key={group}>
+                  <h3>{group}</h3>
+                  <dl>
+                    {items.map((item) => <div key={item.key}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+                  </dl>
+                </div>
+              ))}
+            </section>}
             {!isOwner && <form className="contact-form" onSubmit={startContact}>
               <label htmlFor="contact-message">💬 Contatar vendedor</label>
               <textarea id="contact-message" rows="3" value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} placeholder="Olá! Tenho interesse neste produto..." required />
@@ -2016,7 +2226,6 @@ function App() {
 
   const renderConversations = () => (
     <main className="user-page conversations-page">
-      <AnimatedBorderButton type="button" className="chat-back-button" onClick={() => setPage('home')} aria-label="Voltar para o início"><span>←</span> Voltar</AnimatedBorderButton>
       <section className="user-page-header"><span className="eyebrow">Mensagens</span><h1>Conversas</h1><p>Fale com compradores e vendedores em um só lugar.</p></section>
       <section className="conversations-layout">
         <aside className="conversation-list">
@@ -2206,31 +2415,18 @@ function App() {
             {getCategoryFields(listingForm.category).length > 0 && (
               <section className="listing-specifications">
                 <div className="listing-specifications-heading">
-                  <h3>Especificações de {listingForm.category}</h3>
-                  <span>Preencha o que souber</span>
+                  <h3>Ficha técnica de {listingForm.category}</h3>
+                  <span>Quanto mais completo, mais confiança o comprador terá. Campos com * são os mais importantes.</span>
                 </div>
-                <div className="listing-specifications-grid">
-                  {getCategoryFields(listingForm.category).map((field) => (
-                    <div className={`field${field.type === 'textarea' ? ' field-full' : ''}`} key={field.id}>
-                      <label htmlFor={`spec-${field.id}`}>
-                        {field.label}
-                      </label>
-                      {field.type === 'select' ? (
-                        <select id={`spec-${field.id}`} value={listingSpecifications[field.id] ?? ''} onChange={(event) => handleListingSpecification(field.id, event.target.value)}>
-                          <option value="">Selecione</option>
-                          {field.options?.map((option) => <option value={option} key={option}>{option}</option>)}
-                        </select>
-                      ) : field.type === 'checkbox' ? (
-                        <label className="listing-checkbox" htmlFor={`spec-${field.id}`}>
-                          <input id={`spec-${field.id}`} type="checkbox" checked={Boolean(listingSpecifications[field.id])} onChange={(event) => handleListingSpecification(field.id, event.target.checked)} />
-                          Sim
-                        </label>
-                      ) : (
-                        <input id={`spec-${field.id}`} type={field.type === 'number' ? 'number' : 'text'} value={listingSpecifications[field.id] ?? ''} onChange={(event) => handleListingSpecification(field.id, event.target.value)} placeholder={field.placeholder} />
-                      )}
+                {listingSpecError && <p className="form-message error" role="alert">{listingSpecError}</p>}
+                {groupCategoryFields(getCategoryFields(listingForm.category)).map(({ group, fields }) => (
+                  <div className="listing-spec-group" key={group}>
+                    <h4>{group}</h4>
+                    <div className="listing-specifications-grid">
+                      {fields.map(renderSpecField)}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </section>
             )}
             <div className="field listing-description-field">
@@ -2272,12 +2468,7 @@ function App() {
             <span className="eyebrow">Prévia do anúncio</span>
             <div className={`listing-preview-image${listingPhotoPreviews.length ? ' has-image' : ''}`}>
               {listingPhotoPreviews.length ? (
-                <>
-                  <img src={listingPhotoPreviews[0]} alt="Prévia da foto principal do anúncio" />
-                  {listingPhotoPreviews.length > 1 && (
-                    <span className="listing-preview-photo-count">+{listingPhotoPreviews.length - 1}</span>
-                  )}
-                </>
+                <ImageCarousel images={listingPhotoPreviews} alt="Prévia das fotos do anúncio" />
               ) : (
                 <span>Imagem do produto</span>
               )}
@@ -2324,13 +2515,13 @@ function App() {
                     >
                       <MessageCircle size={18} aria-hidden="true" />
                     </AnimatedBorderButton>
-                    <img src={product.image} alt={product.title} />
+                    <ImageCarousel images={product.images?.length ? product.images : [product.image]} alt={product.title} />
                   </div>
                   <div className="product-body">
                     <div className="meta-row"><span>{product.category}</span><span>{product.condition}</span></div>
                     <h3>{product.title}</h3>
                     <div className="location-row"><span>{product.location}</span></div>
-                    <div className="price-row"><strong>R$ {product.price.toLocaleString('pt-BR')}</strong><AnimatedBorderButton type="button" onClick={() => setPage('home')}>Ver detalhes</AnimatedBorderButton></div>
+                    <div className="price-row"><strong>R$ {product.price.toLocaleString('pt-BR')}</strong><AnimatedBorderButton type="button" onClick={() => openProductDetail(product)}>Ver detalhes</AnimatedBorderButton></div>
                   </div>
                 </article>
               ))}
@@ -2381,7 +2572,7 @@ function App() {
                     >
                       <MessageCircle size={18} aria-hidden="true" />
                     </AnimatedBorderButton>
-                    {product.image && <img src={product.image} alt={product.title} />}
+                    <ImageCarousel images={product.images?.length ? product.images : [product.image]} alt={product.title} />
                   </div>
                   <div className="product-body">
                     <div className="meta-row"><span>{product.category}</span><span>{product.status}</span></div>
@@ -3012,6 +3203,14 @@ function App() {
           setProfileMenuOpen(false)
         }}
       />
+
+      {page !== 'home' && (
+        <div className="page-back-bar">
+          <button type="button" className="page-back-button" onClick={goBack} aria-label="Voltar para a tela anterior">
+            <span aria-hidden="true">←</span> Voltar
+          </button>
+        </div>
+      )}
 
       {page === 'plans'
         ? renderPlansPage()

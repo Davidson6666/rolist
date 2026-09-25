@@ -34,7 +34,12 @@ export const findAll = async (
     WHERE listing_id = listings.id
     ORDER BY ordem ASC
     LIMIT 1
-  ) AS foto_principal
+  ) AS foto_principal, ARRAY(
+    SELECT url_imagem
+    FROM listing_images
+    WHERE listing_id = listings.id
+    ORDER BY ordem ASC
+  ) AS fotos
   FROM listings
   INNER JOIN categories ON categories.id = listings.categoria_id
   INNER JOIN users ON users.id = listings.vendedor_id
@@ -91,7 +96,11 @@ export const findBySeller = async (vendedorId: string): Promise<Listing[]> => {
       SELECT url_imagem FROM listing_images
       WHERE listing_id = listings.id
       ORDER BY ordem ASC LIMIT 1
-    ) AS foto_principal
+    ) AS foto_principal, ARRAY(
+      SELECT url_imagem FROM listing_images
+      WHERE listing_id = listings.id
+      ORDER BY ordem ASC
+    ) AS fotos
     FROM listings
     INNER JOIN categories ON categories.id = listings.categoria_id
     INNER JOIN users ON users.id = listings.vendedor_id

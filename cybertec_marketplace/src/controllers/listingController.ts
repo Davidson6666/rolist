@@ -143,12 +143,15 @@ export const createListing = async (req: Request, res: Response) => {
     // Salva os campos específicos da categoria (ex.: capacidade, socket etc.).
     if (campos_dinamicos && typeof campos_dinamicos === 'object' && !Array.isArray(campos_dinamicos)) {
       await Promise.all(
-        Object.entries(campos_dinamicos).map(([chave, valor]) =>
-          database.query(
-            'INSERT INTO listing_attributes (listing_id, chave, valor) VALUES ($1, $2, $3)',
-            [listing.id, chave, String(valor)]
+        Object.entries(campos_dinamicos)
+          .filter(([chave, valor]) => chave.length <= 255 && valor !== null && valor !== undefined && String(valor).trim() !== '')
+          .slice(0, 150)
+          .map(([chave, valor]) =>
+            database.query(
+              'INSERT INTO listing_attributes (listing_id, chave, valor) VALUES ($1, $2, $3)',
+              [listing.id, chave, sanitizeInput(String(valor)).slice(0, 500)]
+            )
           )
-        )
       );
     }
 
@@ -361,6 +364,20 @@ export const updateListing = async (req: Request, res: Response) => {
       await database.query('DELETE FROM listing_images WHERE listing_id = $1', [id]);
       await Promise.all(fotos.map((url: string, ordem: number) => database.query(
         'INSERT INTO listing_images (listing_id, url_imagem, ordem) VALUES ($1, $2, $3)', [id, url.trim(), ordem]
+      )));
+    }
+
+    // Especificações da categoria: quando enviadas, substituem as anteriores
+    // para que a edição reflita exatamente o que o vendedor preencheu.
+    const camposDinamicos = body.campos_dinamicos;
+    if (camposDinamicos && typeof camposDinamicos === 'object' && !Array.isArray(camposDinamicos)) {
+      const entries = Object.entries(camposDinamicos)
+        .filter(([chave, valor]) => typeof chave === 'string' && chave.length <= 255 && valor !== null && valor !== undefined && String(valor).trim() !== '')
+        .slice(0, 150);
+      await database.query('DELETE FROM listing_attributes WHERE listing_id = $1', [id]);
+      await Promise.all(entries.map(([chave, valor]) => database.query(
+        'INSERT INTO listing_attributes (listing_id, chave, valor) VALUES ($1, $2, $3)',
+        [id, chave, sanitizeInput(String(valor)).slice(0, 500)]
       )));
     }
 

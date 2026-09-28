@@ -79,7 +79,8 @@ export const listMySales = async (req: Request, res: Response) => {
     const result = await database.query(
       `SELECT s.id, s.listing_id, s.vendedor_id, s.comprador_id, s.comprador_email,
               s.valor_venda, s.comissao, s.valor_liquido, s.status, s.data_venda,
-              l.titulo AS anuncio_titulo, l.foto_principal,
+              l.titulo AS anuncio_titulo,
+              (SELECT url_imagem FROM listing_images WHERE listing_id = l.id ORDER BY ordem ASC LIMIT 1) AS foto_principal,
               vendedor.nome AS vendedor_nome, comprador.nome AS comprador_nome,
               CASE WHEN s.vendedor_id = $1 THEN 'vendedor' ELSE 'comprador' END AS meu_papel
        FROM sales s

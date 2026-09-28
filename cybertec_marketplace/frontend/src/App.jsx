@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { motion as framerMotion, useInView } from 'framer-motion'
 import { AnimatedBorderButton } from './components/ui/button-border'
@@ -593,12 +593,16 @@ function App() {
   const [listingPhotoPreviews, setListingPhotoPreviews] = useState([])
   const [listingPhotoError, setListingPhotoError] = useState('')
   const [listingSpecError, setListingSpecError] = useState('')
+  const [listingStepError, setListingStepError] = useState('')
   const [listingSpecifications, setListingSpecifications] = useState({})
   const [customSpecFields, setCustomSpecFields] = useState({})
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false)
   const [listingPublished, setListingPublished] = useState(false)
   const [listingPlanDeclined, setListingPlanDeclined] = useState(false)
   const [editingListingId, setEditingListingId] = useState(null)
+  // O formulário de anúncio é dividido em 3 etapas: (1) informações
+  // principais, (2) ficha técnica da categoria, (3) fotos e descrição final.
+  const [listingStep, setListingStep] = useState(1)
   const [publishedListings, setPublishedListings] = useState([])
   const [myListings, setMyListings] = useState([])
   const [myProductsSearch, setMyProductsSearch] = useState('')
@@ -628,11 +632,47 @@ function App() {
     const [remainingPaymentSeconds, setRemainingPaymentSeconds] = useState(7 * 60)
     const [paymentError, setPaymentError] = useState('')
     const [approvedPlanPayments, setApprovedPlanPayments] = useState([])
+    const [toasts, setToasts] = useState([])
+    const toastIdRef = useRef(0)
+
+    // Mostra mensagens de erro (e confirmações importantes) num alerta fixo no
+    // topo da tela, para que o usuário não precise rolar a página pra vê-las.
+    const pushToast = (message, type = 'error') => {
+      if (!message) return
+      const id = ++toastIdRef.current
+      setToasts((current) => [...current, { id, message, type }])
+      window.setTimeout(() => {
+        setToasts((current) => current.filter((toast) => toast.id !== id))
+      }, 6000)
+    }
+    const dismissToast = (id) => setToasts((current) => current.filter((toast) => toast.id !== id))
 
   useEffect(() => {
     document.body.classList.toggle('theme-dark', darkMode)
     window.localStorage.setItem('rolist-theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
+
+  // Cada uma dessas mensagens de status já é exibida dentro do formulário
+  // correspondente; aqui elas também disparam um toast fixo, pra garantir que
+  // o erro apareça sem o usuário ter que subir a tela pra encontrá-lo.
+  useEffect(() => { if (authError) pushToast(authError, 'error') }, [authError])
+  useEffect(() => { if (contactError) pushToast(contactError, 'error') }, [contactError])
+  useEffect(() => { if (listingSpecError) pushToast(listingSpecError, 'error') }, [listingSpecError])
+  useEffect(() => { if (listingStepError) pushToast(listingStepError, 'error') }, [listingStepError])
+  useEffect(() => { if (listingPhotoError) pushToast(listingPhotoError, 'error') }, [listingPhotoError])
+  useEffect(() => { if (adminError) pushToast(adminError, 'error') }, [adminError])
+  useEffect(() => {
+    if (reportStatus && !reportStatus.startsWith('Denúncia enviada')) pushToast(reportStatus, 'error')
+  }, [reportStatus])
+  useEffect(() => {
+    if (saleStatus && !saleStatus.startsWith('Venda concluída')) pushToast(saleStatus, 'error')
+  }, [saleStatus])
+  useEffect(() => {
+    if (paymentError && !paymentError.startsWith('Plano aplicado')) pushToast(paymentError, 'error')
+  }, [paymentError])
+  useEffect(() => {
+    if (profileStatus && profileStatus !== 'Perfil atualizado com sucesso.') pushToast(profileStatus, 'error')
+  }, [profileStatus])
 
   useEffect(() => {
     if (!loggedUser) return
@@ -948,7 +988,7 @@ function App() {
             setAdminSection('payments')
             setProfileMenuOpen(false)
           } catch (error) {
-            window.alert(error.message || 'Não foi possível abrir as notificações.')
+            pushToast(error.message || 'Não foi possível abrir as notificações.', 'error')
           }
         }
 
@@ -990,6 +1030,27 @@ function App() {
       setPage('auth')
       return
     }
+    // Começa sempre do zero: evita levar pro formulário dados de uma edição
+    // ou revenda anterior que o usuário tenha abandonado no meio do caminho.
+    setListingForm({
+      title: '',
+      brand: '',
+      price: '',
+      category: 'Notebooks',
+      condition: 'Novo',
+      location: '',
+      description: '',
+    })
+    setListingSpecifications({})
+    setCustomSpecFields({})
+    setListingSpecError('')
+    setListingPhotos([])
+    setListingPhotoPreviews([])
+    setListingPhotoError('')
+    setListingPublished(false)
+    setListingPlanDeclined(false)
+    setEditingListingId(null)
+    setListingStep(1)
     setPage('create-listing')
   }
 
@@ -1303,6 +1364,7 @@ function App() {
   const handleListingField = (field, value) => {
     setListingForm((current) => ({ ...current, [field]: value }))
     setListingPublished(false)
+    setListingStepError('')
   }
 
   const normalizeListingField = (field) => {
@@ -1454,19 +1516,60 @@ function App() {
     )
   }
 
+  const findMissingSpecField = () => getCategoryFields(listingForm.category).find((field) => {
+    if (!field.required) return false
+    const value = listingSpecifications[field.id]
+    if (field.type === 'multiselect') return !Array.isArray(value) || value.length === 0
+    if (field.type === 'checkbox') return value !== true && value !== 'true' && value !== 'Sim'
+    return value === undefined || value === null || String(value).trim() === ''
+  })
+
+  // Valida os campos de uma etapa específica do formulário de anúncio antes
+  // de deixar o usuário avançar. Retorna a mensagem de erro, ou null se tudo
+  // estiver preenchido corretamente.
+  const validateListingStep = (step) => {
+    if (step === 1) {
+      if (!listingForm.title.trim()) return 'Informe o nome do produto.'
+      if (!listingForm.price || Number(listingForm.price) <= 0) return 'Informe um preço válido.'
+      if (!listingForm.location.trim()) return 'Informe a cidade do anúncio.'
+      if (!listingForm.brand.trim()) return 'Informe a marca do produto.'
+      return null
+    }
+    if (step === 2) {
+      const missingField = findMissingSpecField()
+      return missingField ? `Preencha o campo obrigatório: ${missingField.label}.` : null
+    }
+    return null
+  }
+
+  const goToNextListingStep = () => {
+    const error = validateListingStep(listingStep)
+    // A etapa 2 (ficha técnica) já tem seu próprio aviso de erro dedicado
+    // (listingSpecError); as demais etapas usam o aviso genérico do passo.
+    if (listingStep === 2) {
+      setListingSpecError(error || '')
+      if (error) return
+    } else if (error) {
+      setListingStepError(error)
+      return
+    }
+    setListingStepError('')
+    setListingStep((current) => Math.min(3, current + 1))
+  }
+
+  const goToPreviousListingStep = () => {
+    setListingStepError('')
+    setListingStep((current) => Math.max(1, current - 1))
+  }
+
   const handleListingSubmit = async (event) => {
     event.preventDefault()
     if (!listingForm.title.trim() || !listingForm.price || !listingForm.location.trim() || !listingForm.description.trim()) return
 
-    const missingField = getCategoryFields(listingForm.category).find((field) => {
-      if (!field.required) return false
-      const value = listingSpecifications[field.id]
-      if (field.type === 'multiselect') return !Array.isArray(value) || value.length === 0
-      if (field.type === 'checkbox') return value !== true && value !== 'true' && value !== 'Sim'
-      return value === undefined || value === null || String(value).trim() === ''
-    })
+    const missingField = findMissingSpecField()
     if (missingField) {
       setListingSpecError(`Preencha o campo obrigatório: ${missingField.label}.`)
+      setListingStep(2)
       return
     }
     setListingSpecError('')
@@ -1717,9 +1820,55 @@ function App() {
       setListingPublished(false)
       setListingPlanDeclined(false)
       setEditingListingId(product.id)
+      setListingStep(1)
       setPage('create-listing')
     } catch (error) {
-      window.alert(error.message || 'Não foi possível abrir o anúncio para edição.')
+      pushToast(error.message || 'Não foi possível abrir o anúncio para edição.', 'error')
+    }
+  }
+
+  // Reaproveita título, descrição, ficha técnica e fotos de um produto já
+  // vendido para criar um novo anúncio do zero (mesmo produto, outra unidade),
+  // sem o vendedor ter que preencher tudo de novo. O anúncio vendido original
+  // não é alterado — isso sempre publica um anúncio novo.
+  const handleResellListing = async (product) => {
+    try {
+      const response = await fetch(`${API_URL}/listings/${product.id}`)
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Não foi possível carregar o anúncio.')
+
+      const listing = data.listing || data
+      const brand = listing.brand_nome || listing.brand_name || product.brand || Object.entries(brandIds)
+        .find(([, id]) => id === listing.brand_id)?.[0] || ''
+      const resellCategory = listing.categoria_nome || product.category || categoryNamesById[listing.categoria_id] || 'Acessórios'
+      const resellFields = getCategoryFields(resellCategory)
+      const specs = Object.fromEntries((data.specs || []).map((spec) => [spec.chave, parseSpecValue(resellFields.find((field) => field.id === spec.chave), spec.valor)]))
+      const fotos = data.fotos?.length ? data.fotos : (product.image ? [product.image] : [])
+
+      setListingForm({
+        title: listing.titulo || product.title,
+        brand,
+        price: String(listing.preco ?? product.price),
+        category: resellCategory,
+        condition: conditionFromApi[listing.condicao] || product.condition || 'Novo',
+        location: listing.localizacao || product.location || '',
+        description: listing.descricao || '',
+      })
+      setListingSpecifications(specs)
+      setCustomSpecFields({})
+      setListingSpecError('')
+      setListingPhotos(fotos)
+      setListingPhotoPreviews(fotos)
+      setListingPhotoError('')
+      setListingPublished(false)
+      setListingPlanDeclined(false)
+      setPaymentStatus('idle')
+      setEditingListingId(null)
+      setListingStep(1)
+      setPage('create-listing')
+      pushToast('Dados do anúncio vendido foram copiados. Revise as informações e publique um novo anúncio.', 'success')
+    } catch (error) {
+      pushToast(error.message || 'Não foi possível carregar os dados desse produto para revender.', 'error')
     }
   }
 
@@ -1752,7 +1901,7 @@ function App() {
         setPublishedListings((current) => current.filter((item) => item.id !== product.id))
       }
     } catch (error) {
-      window.alert(error.message || 'Não foi possível atualizar o anúncio.')
+      pushToast(error.message || 'Não foi possível atualizar o anúncio.', 'error')
     }
   }
 
@@ -2383,85 +2532,132 @@ function App() {
       ) : (
         <section className="listing-layout">
           <form className="listing-form" onSubmit={handleListingSubmit}>
-            <div className="listing-section-title"><span>01</span><h2>Informações do produto</h2></div>
-            <div className="field">
-              <label htmlFor="listing-title">Título do anúncio</label>
-              <input id="listing-title" value={listingForm.title} onChange={(event) => handleListingTitle(event.target.value)} placeholder="Ex: Notebook Gamer RTX 4060" required />
+            <div className="listing-steps">
+              {[
+                [1, 'Informações'],
+                [2, 'Especificações'],
+                [3, 'Fotos e descrição'],
+              ].map(([step, label], index, all) => (
+                <Fragment key={step}>
+                  <div className={`listing-step-pill${listingStep === step ? ' active' : ''}${listingStep > step ? ' done' : ''}`}>
+                    <span>{listingStep > step ? '✓' : step}</span>
+                    {label}
+                  </div>
+                  {index < all.length - 1 && <div className="listing-step-divider" aria-hidden="true" />}
+                </Fragment>
+              ))}
             </div>
-            <div className="listing-form-grid listing-classification-grid">
-              <div className="field">
-                <label htmlFor="listing-price">Preço</label>
-                <input id="listing-price" type="number" min="0" step="0.01" value={listingForm.price} onChange={(event) => handleListingField('price', event.target.value)} placeholder="R$ 0,00" required />
-              </div>
-              <div className="field">
-                <label htmlFor="listing-category">Categoria</label>
-                <select id="listing-category" value={listingForm.category} onChange={(event) => handleListingCategory(event.target.value)}>
-                  {categories.filter((category) => category !== 'Todos').map((category) => <option key={category}>{category}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="listing-brand">Marca</label>
-                <input id="listing-brand" value={listingForm.brand} onChange={(event) => handleListingField('brand', event.target.value)} onBlur={() => normalizeListingField('brand')} placeholder="Ex.: Intel, Logitech, Kingston" required />
-              </div>
-              <div className="field">
-                <label htmlFor="listing-condition">Condição</label>
-                <select id="listing-condition" value={listingForm.condition} onChange={(event) => handleListingField('condition', event.target.value)}><option>Novo</option><option>Usado</option><option>Semi-novo</option></select>
-              </div>
-              <div className="field">
-                <label htmlFor="listing-location">Localização</label>
-                <input id="listing-location" value={listingForm.location} onChange={(event) => handleListingField('location', event.target.value)} onBlur={() => normalizeListingField('location')} placeholder="Ex: São Paulo - SP" required />
-              </div>
-            </div>
-            {getCategoryFields(listingForm.category).length > 0 && (
-              <section className="listing-specifications">
-                <div className="listing-specifications-heading">
-                  <h3>Ficha técnica de {listingForm.category}</h3>
-                  <span>Quanto mais completo, mais confiança o comprador terá. Campos com * são os mais importantes.</span>
+
+            {listingStepError && <p className="form-message error" role="alert">{listingStepError}</p>}
+
+            {listingStep === 1 && (
+              <>
+                <div className="listing-section-title"><span>01</span><h2>Informações principais</h2></div>
+                <div className="field">
+                  <label htmlFor="listing-title">Nome do produto</label>
+                  <input id="listing-title" value={listingForm.title} onChange={(event) => handleListingTitle(event.target.value)} placeholder="Ex: Notebook Gamer RTX 4060" required />
+                  <small>A categoria e os campos da próxima etapa são sugeridos automaticamente a partir do nome do produto.</small>
                 </div>
-                {listingSpecError && <p className="form-message error" role="alert">{listingSpecError}</p>}
-                {groupCategoryFields(getCategoryFields(listingForm.category)).map(({ group, fields }) => (
-                  <div className="listing-spec-group" key={group}>
-                    <h4>{group}</h4>
-                    <div className="listing-specifications-grid">
-                      {fields.map(renderSpecField)}
+                <div className="listing-form-grid listing-classification-grid">
+                  <div className="field">
+                    <label htmlFor="listing-price">Preço</label>
+                    <input id="listing-price" type="number" min="0" step="0.01" value={listingForm.price} onChange={(event) => handleListingField('price', event.target.value)} placeholder="R$ 0,00" required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="listing-location">Cidade</label>
+                    <input id="listing-location" value={listingForm.location} onChange={(event) => handleListingField('location', event.target.value)} onBlur={() => normalizeListingField('location')} placeholder="Ex: São Paulo - SP" required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="listing-brand">Marca</label>
+                    <input id="listing-brand" value={listingForm.brand} onChange={(event) => handleListingField('brand', event.target.value)} onBlur={() => normalizeListingField('brand')} placeholder="Ex.: Intel, Logitech, Kingston" required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="listing-condition">Condição</label>
+                    <select id="listing-condition" value={listingForm.condition} onChange={(event) => handleListingField('condition', event.target.value)}><option>Novo</option><option>Usado</option><option>Semi-novo</option></select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="listing-category">Categoria</label>
+                    <select id="listing-category" value={listingForm.category} onChange={(event) => handleListingCategory(event.target.value)}>
+                      {categories.filter((category) => category !== 'Todos').map((category) => <option key={category}>{category}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="listing-step-nav">
+                  <AnimatedBorderButton className="primary-btn" type="button" onClick={goToNextListingStep}>Próximo</AnimatedBorderButton>
+                </div>
+              </>
+            )}
+
+            {listingStep === 2 && (
+              <>
+                <div className="listing-section-title"><span>02</span><h2>Especificações do produto</h2></div>
+                {getCategoryFields(listingForm.category).length > 0 ? (
+                  <section className="listing-specifications">
+                    <div className="listing-specifications-heading">
+                      <h3>Ficha técnica de {listingForm.category}</h3>
+                      <span>Quanto mais completo, mais confiança o comprador terá. Campos com * são os mais importantes.</span>
+                    </div>
+                    {listingSpecError && <p className="form-message error" role="alert">{listingSpecError}</p>}
+                    {groupCategoryFields(getCategoryFields(listingForm.category)).map(({ group, fields }) => (
+                      <div className="listing-spec-group" key={group}>
+                        <h4>{group}</h4>
+                        <div className="listing-specifications-grid">
+                          {fields.map(renderSpecField)}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                ) : (
+                  <p className="empty-results">Esta categoria não tem campos técnicos adicionais. Pode seguir para a próxima etapa.</p>
+                )}
+                <div className="listing-step-nav">
+                  <AnimatedBorderButton className="ghost-btn" type="button" onClick={goToPreviousListingStep}>Voltar</AnimatedBorderButton>
+                  <AnimatedBorderButton className="primary-btn" type="button" onClick={goToNextListingStep}>Próximo</AnimatedBorderButton>
+                </div>
+              </>
+            )}
+
+            {listingStep === 3 && (
+              <>
+                <div className="listing-section-title"><span>03</span><h2>Fotos e descrição final</h2></div>
+                <div className="field listing-description-field">
+                  <label htmlFor="listing-description">Descrição</label>
+                  <textarea id="listing-description" value={listingForm.description} onChange={(event) => handleListingField('description', event.target.value)} placeholder="Conte os detalhes, estado e diferenciais do produto..." rows="4" required />
+                </div>
+                <div className="field">
+                  <label>Fotos do produto (obrigatório, até 6)</label>
+                  <div className="listing-upload-container">
+                    <div className="listing-photos-grid">
+                      {listingPhotoPreviews.map((preview, idx) => (
+                        <div key={preview} className="listing-photo-item">
+                          <img src={preview} alt={`Foto ${idx + 1}`} />
+                          <div className="listing-photo-order">
+                            <AnimatedBorderButton type="button" disabled={idx === 0} onClick={() => handleMovePhoto(idx, -1)} aria-label="Mover foto para a esquerda">←</AnimatedBorderButton>
+                            <AnimatedBorderButton type="button" disabled={idx === listingPhotoPreviews.length - 1} onClick={() => handleMovePhoto(idx, 1)} aria-label="Mover foto para a direita">→</AnimatedBorderButton>
+                          </div>
+                          <AnimatedBorderButton type="button" onClick={() => handleRemovePhoto(idx)} className="listing-photo-remove">×</AnimatedBorderButton>
+                        </div>
+                      ))}
+                      {listingPhotos.length < 6 && (
+                        <label className="listing-upload">
+                          <span>📁</span>
+                          <div>
+                            <strong>Adicionar fotos</strong>
+                            <small>Adicione pelo menos 1 foto (máximo 6)</small>
+                          </div>
+                          <input type="file" accept="image/*" multiple onChange={handleListingPhotos} style={{ display: 'none' }} />
+                        </label>
+                      )}
                     </div>
                   </div>
-                ))}
-              </section>
-            )}
-            <div className="field listing-description-field">
-              <label htmlFor="listing-description">Descrição</label>
-              <textarea id="listing-description" value={listingForm.description} onChange={(event) => handleListingField('description', event.target.value)} placeholder="Conte os detalhes, estado e diferenciais do produto..." rows="4" required />
-            </div>
-            <div className="field">
-              <label>Fotos do produto (obrigatório, até 6)</label>
-              <div className="listing-upload-container">
-                <div className="listing-photos-grid">
-                  {listingPhotoPreviews.map((preview, idx) => (
-                    <div key={preview} className="listing-photo-item">
-                      <img src={preview} alt={`Foto ${idx + 1}`} />
-                      <div className="listing-photo-order">
-                        <AnimatedBorderButton type="button" disabled={idx === 0} onClick={() => handleMovePhoto(idx, -1)} aria-label="Mover foto para a esquerda">←</AnimatedBorderButton>
-                        <AnimatedBorderButton type="button" disabled={idx === listingPhotoPreviews.length - 1} onClick={() => handleMovePhoto(idx, 1)} aria-label="Mover foto para a direita">→</AnimatedBorderButton>
-                      </div>
-                      <AnimatedBorderButton type="button" onClick={() => handleRemovePhoto(idx)} className="listing-photo-remove">×</AnimatedBorderButton>
-                    </div>
-                  ))}
-                  {listingPhotos.length < 6 && (
-                    <label className="listing-upload">
-                      <span>📁</span>
-                      <div>
-                        <strong>Adicionar fotos</strong>
-                        <small>Adicione pelo menos 1 foto (máximo 6)</small>
-                      </div>
-                      <input type="file" accept="image/*" multiple onChange={handleListingPhotos} style={{ display: 'none' }} />
-                    </label>
-                  )}
+                  {listingPhotoError && <p className="listing-photo-error" role="alert">{listingPhotoError}</p>}
                 </div>
-              </div>
-              {listingPhotoError && <p className="listing-photo-error" role="alert">{listingPhotoError}</p>}
-            </div>
-            <AnimatedBorderButton className="primary-btn listing-submit" type="submit">{editingListingId ? 'Salvar alterações' : 'Revisar anúncio'}</AnimatedBorderButton>
+                <div className="listing-step-nav">
+                  <AnimatedBorderButton className="ghost-btn" type="button" onClick={goToPreviousListingStep}>Voltar</AnimatedBorderButton>
+                  <AnimatedBorderButton className="primary-btn listing-submit" type="submit">{editingListingId ? 'Salvar alterações' : 'Revisar anúncio'}</AnimatedBorderButton>
+                </div>
+              </>
+            )}
           </form>
 
           <aside className="listing-preview">
@@ -2591,6 +2787,11 @@ function App() {
                     {product.status === 'removido' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>↻ Reativar anúncio</AnimatedBorderButton>}
                     {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}>✕ Excluir anúncio</AnimatedBorderButton>}
                     {product.status === 'vendido' && <p className="listing-status-final">✓ Venda concluída</p>}
+                    {product.status === 'vendido' && (
+                      <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => handleResellListing(product)}>
+                        ↻ Revender produto
+                      </AnimatedBorderButton>
+                    )}
                   </div>
                 </article>
               ))}
@@ -3076,6 +3277,17 @@ function App() {
 
   return (
     <div className="marketplace-shell">
+      {toasts.length > 0 && (
+        <div className="toast-stack" role="alert" aria-live="assertive">
+          {toasts.map((toast) => (
+            <div key={toast.id} className={`toast ${toast.type}`}>
+              <span className="toast-icon" aria-hidden="true">{toast.type === 'success' ? '✓' : '⚠'}</span>
+              <span className="toast-text">{toast.message}</span>
+              <button type="button" className="toast-close" aria-label="Fechar aviso" onClick={() => dismissToast(toast.id)}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
       <header className="topbar">
         <div className="brand-wrap">
           <AnimatedBorderButton

@@ -603,6 +603,7 @@ function App() {
   // O formulário de anúncio é dividido em 3 etapas: (1) informações
   // principais, (2) ficha técnica da categoria, (3) fotos e descrição final.
   const [listingStep, setListingStep] = useState(1)
+  const [resellingProductId, setResellingProductId] = useState(null)
   const [publishedListings, setPublishedListings] = useState([])
   const [myListings, setMyListings] = useState([])
   const [myProductsSearch, setMyProductsSearch] = useState('')
@@ -1827,11 +1828,21 @@ function App() {
     }
   }
 
-  // Reaproveita título, descrição, ficha técnica e fotos de um produto já
-  // vendido para criar um novo anúncio do zero (mesmo produto, outra unidade),
-  // sem o vendedor ter que preencher tudo de novo. O anúncio vendido original
-  // não é alterado — isso sempre publica um anúncio novo.
+  // Republica um produto já vendido como um anúncio novo, reaproveitando
+  // título, descrição, ficha técnica e fotos do anúncio anterior — sem o
+  // vendedor precisar preencher nada de novo. O anúncio vendido original não
+  // é alterado, e o novo anúncio é publicado direto (sem plano de destaque),
+  // já que o objetivo aqui é agilidade.
   const handleResellListing = async (product) => {
+    if (!window.confirm(`Revender "${product.title}"?\n\nVamos publicar um novo anúncio ativo com as mesmas informações e fotos do anúncio anterior, sem precisar preencher tudo de novo.`)) {
+      return
+    }
+    if (!loggedUser?.token) {
+      pushToast('Entre na sua conta novamente para revender este produto.', 'error')
+      return
+    }
+
+    setResellingProductId(product.id)
     try {
       const response = await fetch(`${API_URL}/listings/${product.id}`)
       const data = await response.json()
@@ -1844,31 +1855,49 @@ function App() {
       const resellFields = getCategoryFields(resellCategory)
       const specs = Object.fromEntries((data.specs || []).map((spec) => [spec.chave, parseSpecValue(resellFields.find((field) => field.id === spec.chave), spec.valor)]))
       const fotos = data.fotos?.length ? data.fotos : (product.image ? [product.image] : [])
+      if (fotos.length === 0) throw new Error('Esse anúncio não tem fotos salvas para reaproveitar. Anuncie manualmente.')
 
-      setListingForm({
-        title: listing.titulo || product.title,
-        brand,
-        price: String(listing.preco ?? product.price),
-        category: resellCategory,
-        condition: conditionFromApi[listing.condicao] || product.condition || 'Novo',
-        location: listing.localizacao || product.location || '',
-        description: listing.descricao || '',
+      const createResponse = await fetch(`${API_URL}/listings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loggedUser.token}` },
+        body: JSON.stringify({
+          titulo: listing.titulo || product.title,
+          descricao: listing.descricao || product.description || '',
+          preco: Number(listing.preco ?? product.price),
+          condicao: listing.condicao || conditionToApi[product.condition] || 'seminovo',
+          categoria_id: categoryIds[resellCategory] || listing.categoria_id,
+          categoria_nome: resellCategory,
+          brand_id: brandIds[brand] || listing.brand_id,
+          brand_name: brand,
+          localizacao: listing.localizacao || product.location || '',
+          fotos,
+          campos_dinamicos: serializeSpecifications(resellCategory, specs),
+        }),
       })
-      setListingSpecifications(specs)
-      setCustomSpecFields({})
-      setListingSpecError('')
-      setListingPhotos(fotos)
-      setListingPhotoPreviews(fotos)
-      setListingPhotoError('')
-      setListingPublished(false)
-      setListingPlanDeclined(false)
-      setPaymentStatus('idle')
-      setEditingListingId(null)
-      setListingStep(1)
-      setPage('create-listing')
-      pushToast('Dados do anúncio vendido foram copiados. Revise as informações e publique um novo anúncio.', 'success')
+      const createData = await createResponse.json()
+      if (!createResponse.ok) throw new Error(createData.error || 'Não foi possível publicar o anúncio.')
+
+      const newProduct = {
+        id: createData.id,
+        title: listing.titulo || product.title,
+        price: Number(listing.preco ?? product.price),
+        location: listing.localizacao || product.location || '',
+        condition: conditionFromApi[listing.condicao] || product.condition || 'Novo',
+        image: fotos[0],
+        images: fotos,
+        badge: 'Sem plano',
+        category: resellCategory,
+        status: 'ativo',
+        seller: loggedUser.name,
+        sellerId: loggedUser.id,
+      }
+      setMyListings((current) => [newProduct, ...current])
+      setPublishedListings((current) => [newProduct, ...current])
+      pushToast('Produto colocado à venda de novo, com as mesmas fotos e informações.', 'success')
     } catch (error) {
-      pushToast(error.message || 'Não foi possível carregar os dados desse produto para revender.', 'error')
+      pushToast(error.message || 'Não foi possível revender esse produto.', 'error')
+    } finally {
+      setResellingProductId(null)
     }
   }
 
@@ -2731,6 +2760,7 @@ function App() {
       const statusFilters = [
         { id: 'todos', label: 'Todos' },
         { id: 'ativo', label: 'Ativos' },
+        { id: 'vendido', label: 'Vendidos' },
         { id: 'pausado', label: 'Pausados' },
         { id: 'removido', label: 'Excluídos' },
       ]
@@ -2788,8 +2818,8 @@ function App() {
                     {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}>✕ Excluir anúncio</AnimatedBorderButton>}
                     {product.status === 'vendido' && <p className="listing-status-final">✓ Venda concluída</p>}
                     {product.status === 'vendido' && (
-                      <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => handleResellListing(product)}>
-                        ↻ Revender produto
+                      <AnimatedBorderButton className="listing-status-action reactivate" type="button" disabled={resellingProductId === product.id} onClick={() => handleResellListing(product)}>
+                        {resellingProductId === product.id ? 'Revendendo...' : '↻ Revender produto'}
                       </AnimatedBorderButton>
                     )}
                   </div>

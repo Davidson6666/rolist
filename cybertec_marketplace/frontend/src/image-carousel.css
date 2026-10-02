@@ -1,0 +1,171 @@
+.image-carousel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.image-carousel-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+.image-carousel .image-carousel-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(18px, 6%, 30px);
+  box-sizing: border-box;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  user-select: none;
+}
+
+.image-carousel .image-carousel-stage img.active {
+  opacity: 1;
+}
+
+.image-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0 0 3px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(7, 17, 29, 0.68);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.image-carousel-arrow.prev { left: 8px; }
+.image-carousel-arrow.next { right: 8px; }
+.image-carousel:hover .image-carousel-arrow,
+.image-carousel-arrow:focus-visible { opacity: 1; }
+.image-carousel-arrow:hover { background: var(--accent); }
+
+.image-carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(7, 17, 29, 0.55);
+  transform: translateX(-50%);
+}
+
+.image-carousel-dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.image-carousel-dots button.active {
+  width: 18px;
+  background: #fff;
+}
+
+.image-carousel-count {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(7, 17, 29, 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.image-carousel-thumbs {
+  display: flex;
+  flex: 0 0 64px;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 2px 4px;
+}
+
+.image-carousel-thumbs button {
+  flex: 0 0 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.image-carousel-thumbs button.active,
+.image-carousel-thumbs button:hover {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.image-carousel .image-carousel-thumbs img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  object-fit: contain;
+  opacity: 1;
+}
+
+.detail-image {
+  position: relative;
+  display: block;
+  height: clamp(320px, 52vw, 520px);
+  min-height: 0;
+}
+
+.detail-image .image-carousel-stage {
+  border-radius: var(--radius-lg);
+}
+
+.listing-preview-image .image-carousel-stage {
+  border-radius: inherit;
+}
+
+@media (hover: none) {
+  .image-carousel-arrow { opacity: 0.85; }
+}
+
+@media (max-width: 720px) {
+  .detail-image { height: 320px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-carousel .image-carousel-stage img,
+  .image-carousel-dots button {
+    transition: none;
+  }
+}

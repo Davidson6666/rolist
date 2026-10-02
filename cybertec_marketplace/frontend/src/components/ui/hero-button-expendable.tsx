@@ -151,7 +151,7 @@ export default function Hero({
                 transition={{ delay: 0.2, duration: 0.4 }}
                 className="relative z-10 mx-auto flex h-full w-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
               >
-                <div className="flex flex-[0.9] flex-col justify-center gap-8 p-8 text-white sm:p-12 lg:p-16">
+                <div className="flex flex-none flex-col justify-center gap-6 p-6 text-white sm:gap-8 sm:p-12 lg:flex-[0.9] lg:p-16">
                   <div className="space-y-4">
                     <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">Bem-vindo de volta.</h2>
                     <p className="max-w-md text-lg text-blue-100">Sua conta deixa o gerenciamento dos seus anúncios simples e seguro.</p>
@@ -186,8 +186,8 @@ export default function Hero({
                   </div>
                 </div>
 
-                <div className="flex min-h-0 flex-[1.1] items-start justify-center overflow-y-auto bg-black/10 p-4 backdrop-blur-sm sm:p-10 lg:items-center lg:bg-transparent lg:p-12 lg:backdrop-blur-none">
-                  <div className="my-auto w-full max-w-lg rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+                <div className="flex flex-none items-start justify-center overflow-visible bg-black/10 p-4 backdrop-blur-sm sm:p-10 lg:min-h-0 lg:flex-[1.1] lg:items-center lg:overflow-y-auto lg:bg-transparent lg:p-12 lg:backdrop-blur-none">
+                  <div className="my-0 w-full max-w-lg rounded-2xl border border-white/20 bg-white/10 p-6 shadow-2xl backdrop-blur-md sm:my-auto sm:p-8">
                     <div className="mb-5 flex items-center gap-2 text-sm text-blue-100">
                       <Check className="h-4 w-4" />
                       Acesso seguro à sua conta

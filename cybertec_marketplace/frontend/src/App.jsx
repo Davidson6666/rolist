@@ -2670,14 +2670,24 @@ function App() {
                         </div>
                       ))}
                       {listingPhotos.length < 6 && (
-                        <label className="listing-upload">
-                          <span>📁</span>
-                          <div>
-                            <strong>Adicionar fotos</strong>
-                            <small>Adicione pelo menos 1 foto (máximo 6)</small>
-                          </div>
-                          <input type="file" accept="image/*" multiple onChange={handleListingPhotos} style={{ display: 'none' }} />
-                        </label>
+                        <>
+                          <label className="listing-upload listing-upload-camera">
+                            <span>📷</span>
+                            <div>
+                              <strong>Tirar foto</strong>
+                              <small>Usa a câmera do celular</small>
+                            </div>
+                            <input type="file" accept="image/*" capture="environment" onChange={handleListingPhotos} style={{ display: 'none' }} />
+                          </label>
+                          <label className="listing-upload">
+                            <span>📁</span>
+                            <div>
+                              <strong>Da galeria</strong>
+                              <small>Adicione pelo menos 1 foto (máximo 6)</small>
+                            </div>
+                            <input type="file" accept="image/*" multiple onChange={handleListingPhotos} style={{ display: 'none' }} />
+                          </label>
+                        </>
                       )}
                     </div>
                   </div>

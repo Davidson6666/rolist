@@ -57,3 +57,74 @@
     white-space: nowrap;
   }
 }
+
+/* Campos de formulário com menos de 16px fazem o Safari do iPhone dar zoom
+   automático ao tocar neles -- força 16px só no celular, sem mudar o visual
+   no desktop. */
+@media (max-width: 720px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* .detail-card (página do anúncio) e .conversations-layout (mensagens) são
+   grids de 2 colunas com a segunda coluna travada em 340px no mínimo -- em
+   telas de celular isso não cabe e gera scroll horizontal. Empilha as duas
+   em telas estreitas. */
+@media (max-width: 760px) {
+  .detail-card,
+  .conversations-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .conversation-list {
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 0;
+    padding-bottom: 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-row {
+    flex-wrap: wrap;
+  }
+
+  .admin-actions {
+    width: 100%;
+  }
+
+  /* A paginação do catálogo tinha uma margem fixa pensada pra sobra da
+     barra de filtros no desktop; no celular ela só empurra tudo pra fora
+     do centro. */
+  .catalog-pagination {
+    margin-left: 0;
+  }
+}
+
+/* Os controles de reordenar/remover foto do anúncio só apareciam no
+   :hover -- em celular e tablet (sem mouse) ficavam inacessíveis. */
+@media (hover: none) {
+  .listing-photo-remove,
+  .listing-photo-order {
+    opacity: 1;
+  }
+}
+
+/* Botão "Tirar foto" (abre a câmera direto) só faz sentido em quem tem
+   câmera no bolso -- escondido no desktop, visível no celular. */
+.listing-upload-camera {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .listing-upload-camera {
+    display: grid;
+  }
+}

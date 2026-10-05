@@ -1,17 +1,19 @@
 :root {
-  --bg: #f6f8fb;
+  --bg: #eef3fa;
   --surface: #ffffff;
+  --navy: #061735;
+  --navy-2: #0b2349;
   --surface-rgb: 255, 255, 255;
-  --surface-alt: #eef2f7;
+  --surface-alt: #e8eef7;
   --ink-rgb: 10, 22, 48;
   --text: #0a1630;
   --muted: #5a6678;
-  --line: #e1e6ee;
-  --line-strong: #cfd7e3;
+  --line: #dce4ef;
+  --line-strong: #c9d4e4;
   --accent: #0a5fe0;
   --accent-rgb: 10, 95, 224;
   --accent-strong: #0848b3;
-  --accent-soft: #e8f0fd;
+  --accent-soft: #e2ecfc;
   --green: #2a9d16;
   --green-rgb: 42, 157, 22;
   --green-ink: #1f7d12;
@@ -163,6 +165,18 @@ body::before {
 
 body.theme-dark::before { opacity: .09; filter: invert(1); }
 
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0757d9, #22a5ff 45%, #2a9d16 80%, #57e321);
+}
+
 .marketplace-shell {
   width: min(1240px, calc(100% - 28px));
   min-height: 100vh;
@@ -216,8 +230,7 @@ body.theme-dark .detail-image { background: #fff; }
   object-fit: contain;
 }
 
-body.theme-dark .brand-mark,
-body.theme-dark .brand-mark:hover { padding: 4px 12px; border-radius: var(--radius-md); background: #fff; }
+body.theme-dark .brand-mark img { content: url('/rolist-logo-light.png'); }
 
 .brand-name {
   margin: 0;
@@ -1605,12 +1618,33 @@ body.theme-dark .brand-mark:hover { padding: 4px 12px; border-radius: var(--radi
 }
 
 .hero-section {
+  position: relative;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1.3fr 0.8fr;
   align-items: center;
   gap: 56px;
-  padding: 48px 0 36px;
+  margin-top: 22px;
+  padding: 52px 48px;
+  border: 1px solid rgba(var(--accent-rgb), 0.16);
+  border-radius: var(--radius-2xl);
+  background: var(--accent-soft);
 }
+
+.hero-section::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  bottom: -90px;
+  width: 440px;
+  height: 440px;
+  pointer-events: none;
+  opacity: 0.09;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230a5fe0' d='M13 10h24c11 0 17 7 17 16 0 7-4 12-10 15l10 13H39L27 38H23v16H13V10Zm10 9v10h13c5 0 8-2 8-5s-3-5-8-5H23Z'/%3E%3Cpath fill='%232a9d16' d='M15 50 47 19l5 8-29 28h-8v-5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.hero-copy,
+.hero-card { position: relative; z-index: 1; }
 
 .eyebrow {
   display: inline-flex;
@@ -3408,3 +3442,107 @@ body.theme-dark .detail-image { background: transparent; }
 .success-mark,
 .payment-waiting-icon,
 .toast-icon { display: inline-grid; place-items: center; }
+
+/* Faixa de categorias */
+.category-rail {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.category-rail button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.category-rail-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.category-rail button:nth-child(even) .category-rail-icon {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+.category-rail button:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+
+.category-rail button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.category-rail button.active .category-rail-icon,
+.category-rail button:hover .category-rail-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Carregamento com esqueleto */
+.skeleton-card { position: relative; pointer-events: none; }
+.skeleton-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(var(--surface-rgb), 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+.skeleton-image { height: 220px; background: var(--surface-alt); }
+.skeleton-line { display: block; width: 100%; height: 14px; margin: 14px 0; border-radius: 6px; background: var(--surface-alt); }
+.skeleton-line.short { width: 34%; }
+.skeleton-line.medium { width: 68%; }
+@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+
+/* Rodapé marinho */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  margin-top: 80px;
+  padding: 38px 36px 34px;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--navy);
+  color: #a9bad6;
+}
+
+.site-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0757d9, #22a5ff 45%, #2a9d16 80%, #57e321);
+}
+
+.footer-logo { display: block; height: 42px; width: auto; margin-bottom: 8px; }
+.site-footer nav button { color: #c3d0e6; }
+.site-footer nav button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.site-footer small { color: #8ea2c4; }

@@ -1,10 +1,20 @@
 import {
-  ArrowLeft, ArrowRight, Bell, Camera, Check, ChevronLeft, ChevronRight, Flag, Heart, Images,
+  ArrowLeft, ArrowRight, Bell, Cpu, Gpu, HardDrive, Headphones, Keyboard, Laptop, MemoryStick, Monitor, Mouse, PcCase, Camera, Check, ChevronLeft, ChevronRight, Flag, Heart, Images,
   LayoutDashboard, MapPin, MessageCircle, Moon, Package, Pause, Play, Receipt, RotateCcw,
   Settings, ShoppingBag, Sun, Trash2, TriangleAlert, UserRound, Wallet, X,
 } from 'lucide-react'
 
 const icons = {
+  laptop: Laptop,
+  pc: PcCase,
+  gpu: Gpu,
+  cpu: Cpu,
+  ram: MemoryStick,
+  drive: HardDrive,
+  monitor: Monitor,
+  keyboard: Keyboard,
+  mouse: Mouse,
+  headset: Headphones,
   back: ArrowLeft,
   forward: ArrowRight,
   bell: Bell,

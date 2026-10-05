@@ -37,6 +37,19 @@ const categories = [
   ].sort((a, b) => a.localeCompare(b, 'pt-BR')),
 ]
 
+const railCategories = [
+  ['Notebooks', 'laptop'],
+  ['Computadores', 'pc'],
+  ['Placas de vídeo', 'gpu'],
+  ['Processadores', 'cpu'],
+  ['Memória RAM', 'ram'],
+  ['SSDs e HDDs', 'drive'],
+  ['Monitores', 'monitor'],
+  ['Teclados', 'keyboard'],
+  ['Mouses', 'mouse'],
+  ['Headsets', 'headset'],
+]
+
 const plans = [
   {
     name: 'Gold',
@@ -608,6 +621,7 @@ function App() {
   const [listingStep, setListingStep] = useState(1)
   const [resellingProductId, setResellingProductId] = useState(null)
   const [publishedListings, setPublishedListings] = useState([])
+  const [listingsLoading, setListingsLoading] = useState(true)
   const [myListings, setMyListings] = useState([])
   const [myProductsSearch, setMyProductsSearch] = useState('')
   const [selectedProduct, setSelectedProduct] = useState(null)
@@ -856,6 +870,7 @@ function App() {
         setPublishedListings(anuncios)
       })
       .catch(() => {})
+      .finally(() => setListingsLoading(false))
   }, [loggedUser?.id, loggedUser?.name])
 
   useEffect(() => {
@@ -2192,7 +2207,25 @@ function App() {
         </div>}
       </section>
 
-      <section className="section-header">
+      <nav className="category-rail" aria-label="Categorias principais">
+        {railCategories.map(([name, icon]) => (
+          <button
+            key={name}
+            type="button"
+            className={selectedCategory === name ? 'active' : ''}
+            aria-pressed={selectedCategory === name}
+            onClick={() => {
+              setSelectedCategory(selectedCategory === name ? 'Todos' : name)
+              document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          >
+            <span className="category-rail-icon"><Ic n={icon} size={22} only /></span>
+            {name}
+          </button>
+        ))}
+      </nav>
+
+      <section id="catalogo" className="section-header">
         <div>
           <span className="eyebrow">Anúncios em destaque</span>
           <h2>Produtos recomendados</h2>
@@ -2284,7 +2317,16 @@ function App() {
         </aside>}
 
         <div className="product-grid">
-        {paginatedProducts.length ? paginatedProducts.map((product) => (
+        {listingsLoading && !paginatedProducts.length ? Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className="product-card skeleton-card" aria-hidden="true">
+            <div className="skeleton-image" />
+            <div className="product-body">
+              <span className="skeleton-line short" />
+              <span className="skeleton-line" />
+              <span className="skeleton-line medium" />
+            </div>
+          </div>
+        )) : paginatedProducts.length ? paginatedProducts.map((product) => (
           <article key={product.id} className="product-card">
             <div className="product-image-wrap">
               {product.tier ? <span className={`product-badge ${product.tier}`}>{product.badge}</span> : null}
@@ -3490,7 +3532,7 @@ function App() {
             : renderHome()}
       <footer className="site-footer">
         <div>
-          <strong>Rolist</strong>
+          <img src="/rolist-logo-light.png" alt="Rolist" className="footer-logo" />
           <span>Marketplace de hardware entre pessoas.</span>
         </div>
         <nav aria-label="Políticas">

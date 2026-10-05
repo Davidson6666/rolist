@@ -32,6 +32,15 @@ Se o usuário pedir "muda o visual de [seção]" ou passar screenshot, usar isso
 ### Design Taste / High-End Visual Design
 Quando refatorar UI ou criar página nova, usar pra garantir que não fica genérico/templated.
 
+## Design System (redesign claro, paleta da logo)
+
+- Direção: claro e editorial; sem "cara de IA" (sem glows, gradientes de texto, shaders, bordas animadas, emojis).
+- Cores só da logo: azul `--accent` (#0a5fe0), verde `--green` (#2a9d16) como apoio e navy `--text` (#0a1630). Neutros frios (`--bg`, `--surface`, `--line`). Tokens em `:root` e `body.theme-dark` no topo de App.css; nunca usar cor fixa nova.
+- Fontes: Outfit (títulos, `--font-display`) e Geist (texto, `--font-body`); preços com `tabular-nums`.
+- Ícones: sempre `components/Ic.jsx` (lucide, traço 1.75). Não usar emoji na interface.
+- Botões: primário azul sólido, secundário com borda; sem animação de borda/sheen.
+- Logo transparente: `public/rolist-logo.png` (o .jpeg antigo tinha xadrez gravado).
+
 ## Padrões de Código
 
 ### Estrutura de Commit

@@ -9,7 +9,10 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background: linear-gradient(135deg, #f7fbff 0%, #f2fbf4 100%);
+  background: var(--bg, #f6f8fb);
+  color: var(--text, #0a1630);
+  font-family: var(--font-body, 'Geist', system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
   transition: background-color .25s ease, color .25s ease;
 }
 

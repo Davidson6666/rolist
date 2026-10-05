@@ -4,42 +4,43 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#061735',
-        foreground: '#F4F8FF',
-        primary: '#1685F5',
+        background: '#F6F8FB',
+        foreground: '#0A1630',
+        primary: '#0A5FE0',
         'primary-foreground': '#FFFFFF',
-        secondary: '#0B2349',
-        'secondary-foreground': '#F4F8FF',
-        destructive: '#CF4D5B',
+        secondary: '#EEF2F7',
+        'secondary-foreground': '#0A1630',
+        destructive: '#B42318',
         'destructive-foreground': '#FFFFFF',
-        input: 'rgba(60, 136, 234, 0.3)',
-        ring: '#1685F5',
-        accent: '#0B2349',
-        'accent-foreground': '#F4F8FF',
-        // paleta editorial quente — nada de bege+laranja nem azul-neon
-        ink: '#211F1C', // texto principal, quase preto mas quente
-        paper: '#F4F1EA', // fundo da página, off-white quente
-        surface: '#FFFFFF', // cards
-        line: '#E4DFD3', // bordas
-          muted: '#5F5953', // texto secundário com contraste reforçado
+        input: '#D5DCE7',
+        ring: '#0A5FE0',
+        accent: '#EEF2F7',
+        'accent-foreground': '#0A1630',
+        // paleta Rolist: azul e verde da logo sobre neutros frios
+        ink: '#0A1630',
+        paper: '#F6F8FB',
+        surface: '#FFFFFF',
+        line: '#E1E6EE',
+        muted: '#5A6678',
         moss: {
-          DEFAULT: '#3E5C4E', // verde-musgo — marca / links / botão secundário
-          dark: '#2C4238',
-          light: '#EAF0EC',
+          DEFAULT: '#0A5FE0',
+          dark: '#0848B3',
+          light: '#E8F0FD',
         },
         rust: {
-          DEFAULT: '#B4552F', // terracota — CTA principal
-          dark: '#8F4225',
-          light: '#F7E9E1',
+          DEFAULT: '#0A5FE0',
+          dark: '#0848B3',
+          light: '#E8F0FD',
         },
         gold: {
-          DEFAULT: '#B4872F', // dourado discreto — destaque/selo
-          light: '#F6EDDB',
+          DEFAULT: '#2A9D16',
+          ink: '#1F7D12',
+          light: '#E7F5E3',
         },
       },
       fontFamily: {
-        display: ['"Fraunces"', 'serif'],
-        body: ['"Inter"', 'sans-serif'],
+        display: ['"Outfit"', 'sans-serif'],
+        body: ['"Geist"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
     },

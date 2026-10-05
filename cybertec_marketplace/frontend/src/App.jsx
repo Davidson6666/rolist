@@ -10,6 +10,7 @@ import { MessageCircle } from 'lucide-react'
 import { uploadImages } from './services/cloudinary'
 import { getCategoryFields, groupCategoryFields, serializeSpecValue, parseSpecValue, formatSpecValue } from './types/categories'
 import ImageCarousel from './components/ImageCarousel'
+import Ic from './components/Ic'
 
 const categories = [
   'Todos',
@@ -457,14 +458,14 @@ function WelcomeScreen({ onEnter }) {
         transition={{ duration: 0.7, ease: 'easeOut' }}
       >
         <div className="welcome-logo-wrap">
-          <img src="/rolist-logo.jpeg" alt="Rolist — Tecnologia em movimento" />
+          <img src="/rolist-logo.png" alt="Rolist — Tecnologia em movimento" />
         </div>
         <span className="welcome-eyebrow">Tecnologia em movimento</span>
         <h1>Bem-vindo ao Rolist</h1>
         <p>Encontre tecnologia, anuncie seus produtos e negocie com mais praticidade.</p>
         <AnimatedBorderButton type="button" className="welcome-enter" onClick={onEnter}>
           Entrar
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true"><Ic n="forward" size={18} only /></span>
         </AnimatedBorderButton>
       </motion.div>
     </AuroraBackground>
@@ -2167,7 +2168,7 @@ function App() {
               aria-label="Produto anterior"
               onClick={() => setFeaturedIndex((current) => (current - 1 + carouselProducts.length) % carouselProducts.length)}
             >
-              ←
+              <Ic n="prev" only />
             </AnimatedBorderButton>
             <div className="carousel-dots" aria-label="Produtos em destaque">
               {carouselProducts.map((product, index) => (
@@ -2185,7 +2186,7 @@ function App() {
               aria-label="Próximo produto"
               onClick={() => setFeaturedIndex((current) => (current + 1) % carouselProducts.length)}
             >
-              →
+              <Ic n="next" only />
             </AnimatedBorderButton>
           </div>
         </div>}
@@ -2294,7 +2295,7 @@ function App() {
                 aria-pressed={favoriteProducts.includes(product.id)}
                 onClick={() => handleToggleFavorite(product.id)}
               >
-                {favoriteProducts.includes(product.id) ? '♥' : '♡'}
+                <Ic n="heart" size={17} only fill={favoriteProducts.includes(product.id) ? 'currentColor' : 'none'} />
               </AnimatedBorderButton>
               <AnimatedBorderButton
                 className="share-btn"
@@ -2314,8 +2315,8 @@ function App() {
                 <span>{product.condition}</span>
               </div>
               <h3>{product.title}</h3>
-              <div className="location-row"><span>📍 {product.location}</span></div>
-              {product.seller && <div className="location-row"><span>👤 Vendido por {product.seller}</span></div>}
+              <div className="location-row"><span><Ic n="pin" />{product.location}</span></div>
+              {product.seller && <div className="location-row"><span><Ic n="user" />Vendido por {product.seller}</span></div>}
               <div className="price-row">
                 <div className="listing-price">
                   {product.previousPrice && product.previousPrice !== product.price && <span>De R$ {product.previousPrice.toLocaleString('pt-BR')} para</span>}
@@ -2329,9 +2330,9 @@ function App() {
         </div>
       </section>
       {sortedProducts.length > catalogPageSize && <nav className="catalog-pagination" aria-label="Paginação dos anúncios">
-        <AnimatedBorderButton type="button" disabled={currentCatalogPage === 1} onClick={() => setCatalogPage((current) => Math.max(1, current - 1))}>← Anterior</AnimatedBorderButton>
+        <AnimatedBorderButton type="button" disabled={currentCatalogPage === 1} onClick={() => setCatalogPage((current) => Math.max(1, current - 1))}><Ic n="prev" />Anterior</AnimatedBorderButton>
         <span>Página {currentCatalogPage} de {catalogTotalPages}</span>
-        <AnimatedBorderButton type="button" disabled={currentCatalogPage === catalogTotalPages} onClick={() => setCatalogPage((current) => Math.min(catalogTotalPages, current + 1))}>Próxima →</AnimatedBorderButton>
+        <AnimatedBorderButton type="button" disabled={currentCatalogPage === catalogTotalPages} onClick={() => setCatalogPage((current) => Math.min(catalogTotalPages, current + 1))}>Próxima<Ic n="next" right /></AnimatedBorderButton>
       </nav>}
     </main>
   )
@@ -2358,8 +2359,8 @@ function App() {
               {selectedProduct.previousPrice && selectedProduct.previousPrice !== selectedProduct.price && <span>De R$ {selectedProduct.previousPrice.toLocaleString('pt-BR')} para</span>}
               <strong>R$ {selectedProduct.price.toLocaleString('pt-BR')}</strong>
             </div>
-            <p className="location-row">📍 {selectedProduct.location}</p>
-            {selectedProduct.seller && <p className="detail-seller">👤 Vendido por <strong>{selectedProduct.seller}</strong></p>}
+            <p className="location-row"><Ic n="pin" />{selectedProduct.location}</p>
+            {selectedProduct.seller && <p className="detail-seller"><Ic n="user" />Vendido por <strong>{selectedProduct.seller}</strong></p>}
             <section className="detail-description"><h2>Descrição do produto</h2><p>{selectedProduct.description || 'O vendedor não informou uma descrição adicional.'}</p></section>
             {specGroups.length > 0 && <section className="detail-specs">
               <h2>Ficha técnica</h2>
@@ -2373,13 +2374,13 @@ function App() {
               ))}
             </section>}
             {!isOwner && <form className="contact-form" onSubmit={startContact}>
-              <label htmlFor="contact-message">💬 Contatar vendedor</label>
+              <label htmlFor="contact-message"><Ic n="chat" />Contatar vendedor</label>
               <textarea id="contact-message" rows="3" value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} placeholder="Olá! Tenho interesse neste produto..." required />
               {contactError && <p className="form-message error">{contactError}</p>}
               <AnimatedBorderButton className="primary-btn" type="submit">Enviar mensagem</AnimatedBorderButton>
             </form>}
             {!isOwner && <form className="report-form" onSubmit={submitReport}>
-              <label htmlFor="report-reason">⚑ Denunciar anúncio</label>
+              <label htmlFor="report-reason"><Ic n="flag" />Denunciar anúncio</label>
               <select id="report-reason" value={reportForm.motivo} onChange={(event) => setReportForm((current) => ({ ...current, motivo: event.target.value }))}>
                 <option>Produto suspeito</option><option>Informações enganosas</option><option>Produto proibido</option><option>Outro motivo</option>
               </select>
@@ -2390,7 +2391,7 @@ function App() {
             {isOwner && <div className="owner-detail-actions">
               <p className="helper-text">Este anúncio é seu. Você pode editá-lo em Meus produtos.</p>
               {selectedProduct.status === 'ativo' ? <form className="sale-form" onSubmit={submitSale}>
-                <strong>✓ Marcar como vendido</strong>
+                <strong><Ic n="check" />Marcar como vendido</strong>
                 <p>Registre a venda para atualizar seu histórico e remover o anúncio do catálogo.</p>
                 <input type="email" value={saleBuyerEmail} onChange={(event) => setSaleBuyerEmail(event.target.value)} placeholder="E-mail do comprador" required />
                 <input type="number" min="0.01" step="0.01" value={saleAmount} onChange={(event) => setSaleAmount(event.target.value)} placeholder="Valor final da venda" required />
@@ -2494,7 +2495,7 @@ function App() {
           </section>
         ) : paymentStatus === 'submitted' ? (
           <section className="listing-success">
-            <span className="success-mark">✓</span>
+            <span className="success-mark"><Ic n="check" size={22} only /></span>
             <h2>Comprovante de pagamento informado</h2>
             <p>Seu produto continuará vinculado ao plano escolhido quando o pagamento for confirmado.</p>
             <div className="listing-success-actions">
@@ -2503,7 +2504,7 @@ function App() {
           </section>
         ) : paymentStatus === 'expired' ? (
           <section className="listing-success payment-expired">
-            <span className="payment-waiting-icon">×</span>
+            <span className="payment-waiting-icon"><Ic n="close" size={22} only /></span>
             <h2>Solicitação de pagamento encerrada</h2>
             <p>O pagamento não foi concluído a tempo. Este anúncio não foi publicado e não recebeu nenhum destaque.</p>
             <div className="listing-success-actions">
@@ -2513,7 +2514,7 @@ function App() {
           </section>
         ) : listingPlanDeclined ? (
           <section className="listing-success">
-            <span className="success-mark">✓</span>
+            <span className="success-mark"><Ic n="check" size={22} only /></span>
             <h2>Anúncio enviado para publicação</h2>
             <p>Seu anúncio será publicado sem destaque. Você poderá contratar um plano depois, se quiser.</p>
             <div className="listing-success-actions">
@@ -2571,7 +2572,7 @@ function App() {
               ].map(([step, label], index, all) => (
                 <Fragment key={step}>
                   <div className={`listing-step-pill${listingStep === step ? ' active' : ''}${listingStep > step ? ' done' : ''}`}>
-                    <span>{listingStep > step ? '✓' : step}</span>
+                    <span>{listingStep > step ? <Ic n="check" size={14} only /> : step}</span>
                     {label}
                   </div>
                   {index < all.length - 1 && <div className="listing-step-divider" aria-hidden="true" />}
@@ -2663,16 +2664,16 @@ function App() {
                         <div key={preview} className="listing-photo-item">
                           <img src={preview} alt={`Foto ${idx + 1}`} />
                           <div className="listing-photo-order">
-                            <AnimatedBorderButton type="button" disabled={idx === 0} onClick={() => handleMovePhoto(idx, -1)} aria-label="Mover foto para a esquerda">←</AnimatedBorderButton>
-                            <AnimatedBorderButton type="button" disabled={idx === listingPhotoPreviews.length - 1} onClick={() => handleMovePhoto(idx, 1)} aria-label="Mover foto para a direita">→</AnimatedBorderButton>
+                            <AnimatedBorderButton type="button" disabled={idx === 0} onClick={() => handleMovePhoto(idx, -1)} aria-label="Mover foto para a esquerda"><Ic n="prev" size={14} only /></AnimatedBorderButton>
+                            <AnimatedBorderButton type="button" disabled={idx === listingPhotoPreviews.length - 1} onClick={() => handleMovePhoto(idx, 1)} aria-label="Mover foto para a direita"><Ic n="next" size={14} only /></AnimatedBorderButton>
                           </div>
-                          <AnimatedBorderButton type="button" onClick={() => handleRemovePhoto(idx)} className="listing-photo-remove">×</AnimatedBorderButton>
+                          <AnimatedBorderButton type="button" onClick={() => handleRemovePhoto(idx)} className="listing-photo-remove"><Ic n="close" size={14} only /></AnimatedBorderButton>
                         </div>
                       ))}
                       {listingPhotos.length < 6 && (
                         <>
                           <label className="listing-upload listing-upload-camera">
-                            <span>📷</span>
+                            <span><Ic n="camera" size={22} only /></span>
                             <div>
                               <strong>Tirar foto</strong>
                               <small>Usa a câmera do celular</small>
@@ -2680,7 +2681,7 @@ function App() {
                             <input type="file" accept="image/*" capture="environment" onChange={handleListingPhotos} style={{ display: 'none' }} />
                           </label>
                           <label className="listing-upload">
-                            <span>📁</span>
+                            <span><Ic n="images" size={22} only /></span>
                             <div>
                               <strong>Da galeria</strong>
                               <small>Adicione pelo menos 1 foto (máximo 6)</small>
@@ -2742,7 +2743,7 @@ function App() {
                       type="button"
                       aria-label={`Remover ${product.title} dos favoritos`}
                       onClick={() => handleToggleFavorite(product.id)}
-                    >♥</AnimatedBorderButton>
+                    ><Ic n="heart" size={17} only fill="currentColor" /></AnimatedBorderButton>
                     <AnimatedBorderButton
                       className="share-btn"
                       type="button"
@@ -2815,7 +2816,7 @@ function App() {
                   <div className="product-body">
                     <div className="meta-row"><span>{product.category}</span><span>{product.status}</span></div>
                     <h3>{product.title}</h3>
-                    <div className="location-row"><span>📍 {product.location}</span></div>
+                    <div className="location-row"><span><Ic n="pin" />{product.location}</span></div>
                     <div className="price-row">
                       <div className="listing-price">
                         {product.previousPrice && product.previousPrice !== product.price && <span>De R$ {product.previousPrice.toLocaleString('pt-BR')} para</span>}
@@ -2823,15 +2824,15 @@ function App() {
                       </div>
                       <AnimatedBorderButton type="button" onClick={() => handleEditListing(product)}>Editar</AnimatedBorderButton>
                     </div>
-                    {product.status === 'ativo' && <AnimatedBorderButton className="sell-from-card" type="button" onClick={() => openSaleFromMyProducts(product)}>✓ Confirmar venda</AnimatedBorderButton>}
-                    {product.status === 'ativo' && <AnimatedBorderButton className="listing-status-action" type="button" onClick={() => updateMyListingStatus(product, 'pausado')}>❚❚ Pausar anúncio</AnimatedBorderButton>}
-                    {product.status === 'pausado' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>▶ Reativar anúncio</AnimatedBorderButton>}
-                    {product.status === 'removido' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}>↻ Reativar anúncio</AnimatedBorderButton>}
-                    {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}>✕ Excluir anúncio</AnimatedBorderButton>}
-                    {product.status === 'vendido' && <p className="listing-status-final">✓ Venda concluída</p>}
+                    {product.status === 'ativo' && <AnimatedBorderButton className="sell-from-card" type="button" onClick={() => openSaleFromMyProducts(product)}><Ic n="check" />Confirmar venda</AnimatedBorderButton>}
+                    {product.status === 'ativo' && <AnimatedBorderButton className="listing-status-action" type="button" onClick={() => updateMyListingStatus(product, 'pausado')}><Ic n="pause" />Pausar anúncio</AnimatedBorderButton>}
+                    {product.status === 'pausado' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}><Ic n="play" />Reativar anúncio</AnimatedBorderButton>}
+                    {product.status === 'removido' && <AnimatedBorderButton className="listing-status-action reactivate" type="button" onClick={() => updateMyListingStatus(product, 'ativo')}><Ic n="redo" />Reativar anúncio</AnimatedBorderButton>}
+                    {!['vendido', 'removido'].includes(product.status) && <AnimatedBorderButton className="listing-status-action delete-listing" type="button" onClick={() => removeMyListing(product)}><Ic n="trash" />Excluir anúncio</AnimatedBorderButton>}
+                    {product.status === 'vendido' && <p className="listing-status-final"><Ic n="check" />Venda concluída</p>}
                     {product.status === 'vendido' && (
                       <AnimatedBorderButton className="listing-status-action reactivate" type="button" disabled={resellingProductId === product.id} onClick={() => handleResellListing(product)}>
-                        {resellingProductId === product.id ? 'Revendendo...' : '↻ Revender produto'}
+                        {resellingProductId === product.id ? 'Revendendo...' : <><Ic n="redo" />Revender produto</>}
                       </AnimatedBorderButton>
                     )}
                   </div>
@@ -2941,7 +2942,7 @@ function App() {
       return (
         <main className="listing-page">
           <section className="payment-waiting payment-expired">
-            <span className="payment-waiting-icon">×</span>
+            <span className="payment-waiting-icon"><Ic n="close" size={22} only /></span>
             <h2>Solicitação de pagamento encerrada</h2>
             <p>Você pode voltar aos planos quando quiser.</p>
             <AnimatedBorderButton className="primary-btn" type="button" onClick={() => { setPaymentStatus('idle'); setPage('plans') }}>Ver planos</AnimatedBorderButton>
@@ -2954,7 +2955,7 @@ function App() {
       return (
         <main className="listing-page">
           <section className="payment-waiting">
-            <span className="success-mark">✓</span>
+            <span className="success-mark"><Ic n="check" size={22} only /></span>
             <h2>Seu pagamento está sendo analisado</h2>
             <p>Vamos conferir o recebimento no Nubank. Quando for aprovado, você receberá uma notificação para escolher o produto que receberá o destaque.</p>
             <AnimatedBorderButton className="primary-btn" type="button" onClick={() => setPage('home')}>Voltar para início</AnimatedBorderButton>
@@ -3000,7 +3001,7 @@ function App() {
             O site funciona como meio de anúncio. O vendedor compra o plano e o cliente final
             negocia diretamente com ele. Não há cobrança na venda do produto em si.
           </TimelineContent>
-          <TimelineContent timelineRef={plansTimelineRef} animationNum={1} className="plans-trust-row"><span>✓ Sem comissão sobre a venda</span><span>✓ Destaque aplicado em 1 anúncio</span><span>✓ Pagamento seguro</span></TimelineContent>
+          <TimelineContent timelineRef={plansTimelineRef} animationNum={1} className="plans-trust-row"><span><Ic n="check" />Sem comissão sobre a venda</span><span><Ic n="check" />Destaque aplicado em 1 anúncio</span><span><Ic n="check" />Pagamento seguro</span></TimelineContent>
         </div>
 
       </section>
@@ -3323,9 +3324,9 @@ function App() {
         <div className="toast-stack" role="alert" aria-live="assertive">
           {toasts.map((toast) => (
             <div key={toast.id} className={`toast ${toast.type}`}>
-              <span className="toast-icon" aria-hidden="true">{toast.type === 'success' ? '✓' : '⚠'}</span>
+              <span className="toast-icon" aria-hidden="true">{toast.type === 'success' ? <Ic n="check" size={15} only /> : <Ic n="warn" size={15} only />}</span>
               <span className="toast-text">{toast.message}</span>
-              <button type="button" className="toast-close" aria-label="Fechar aviso" onClick={() => dismissToast(toast.id)}>×</button>
+              <button type="button" className="toast-close" aria-label="Fechar aviso" onClick={() => dismissToast(toast.id)}><Ic n="close" size={14} only /></button>
             </div>
           ))}
         </div>
@@ -3342,7 +3343,7 @@ function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           >
-            <img src="/rolist-logo.jpeg" alt="Rolist — Tecnologia em movimento" />
+            <img src="/rolist-logo.png" alt="Rolist — Tecnologia em movimento" />
           </AnimatedBorderButton>
         </div>
 
@@ -3363,23 +3364,23 @@ function App() {
             aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
-            {darkMode ? '☀' : '☾'}
+            {darkMode ? <Ic n="sun" size={18} only /> : <Ic n="moon" size={18} only />}
           </AnimatedBorderButton>
           {loggedUser ? (
                       <div ref={profileMenuRef} className="profile-menu-wrap">
                         <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Abrir conversas" onClick={() => { setPage('conversations'); setProfileMenuOpen(false) }}>
-                          💬
+                          <Ic n="chat" size={19} only />
                           {conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0) > 0 && <span>{conversations.reduce((total, conversation) => total + Number(conversation.nao_lidas || 0), 0)}</span>}
                         </AnimatedBorderButton>
                         {loggedUser.admin && adminNotifications.length > 0 && (
                           <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Solicitações de plano pendentes" onClick={openAdminNotifications}>
-                            🔔
+                            <Ic n="bell" size={19} only />
                             <span>{adminNotifications.length}</span>
                           </AnimatedBorderButton>
                         )}
                         {!loggedUser.admin && approvedPlanPayments.length > 0 && (
                           <AnimatedBorderButton className="chat-header-button" type="button" aria-label="Planos armazenados" onClick={() => { setPage('stored-plans'); setProfileMenuOpen(false) }}>
-                            🔔
+                            <Ic n="bell" size={19} only />
                             <span>{approvedPlanPayments.length}</span>
                           </AnimatedBorderButton>
                         )}
@@ -3401,25 +3402,25 @@ function App() {
                   </div>
                   <div className="profile-menu-section">
                     <span className="profile-menu-label">Minha conta</span>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('profile')}>◎ Meu perfil</AnimatedBorderButton>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('favorites')}>♡ Favoritos</AnimatedBorderButton>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('settings')}>⚙ Configurações</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('profile')}><Ic n="user" />Meu perfil</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('favorites')}><Ic n="heart" />Favoritos</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('settings')}><Ic n="settings" />Configurações</AnimatedBorderButton>
                   </div>
                   <div className="profile-menu-section">
                     <span className="profile-menu-label">Comprar</span>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('purchases')}>▣ Minhas compras</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('purchases')}><Ic n="bag" />Minhas compras</AnimatedBorderButton>
                   </div>
                   <div className="profile-menu-section">
                     <span className="profile-menu-label">Vender</span>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('my-products')}>▤ Meus produtos</AnimatedBorderButton>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('sales-history')}>▣ Minhas vendas</AnimatedBorderButton>
-                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('stored-plans')}>◈ Planos armazenados{approvedPlanPayments.length > 0 && <span className="admin-notification-badge">{approvedPlanPayments.length}</span>}</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('my-products')}><Ic n="package" />Meus produtos</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('sales-history')}><Ic n="receipt" />Minhas vendas</AnimatedBorderButton>
+                    <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('stored-plans')}><Ic n="wallet" />Planos armazenados{approvedPlanPayments.length > 0 && <span className="admin-notification-badge">{approvedPlanPayments.length}</span>}</AnimatedBorderButton>
                     <AnimatedBorderButton type="button" onClick={openListingForm}>＋ Anunciar produto</AnimatedBorderButton>
                   </div>
                   {loggedUser.admin && <div className="profile-menu-section">
                                       <span className="profile-menu-label">Administração</span>
                                       <AnimatedBorderButton type="button" onClick={() => handleProfileMenuAction('admin')}>
-                                        ▦ Painel administrativo
+                                        <Ic n="dashboard" />Painel administrativo
                                         {adminNotifications.length > 0 && <span className="admin-notification-badge">{adminNotifications.length}</span>}
                                       </AnimatedBorderButton>
                                     </div>}
@@ -3461,7 +3462,7 @@ function App() {
       {page !== 'home' && (
         <div className="page-back-bar">
           <button type="button" className="page-back-button" onClick={goBack} aria-label="Voltar para a tela anterior">
-            <span aria-hidden="true">←</span> Voltar
+            <Ic n="back" />Voltar
           </button>
         </div>
       )}

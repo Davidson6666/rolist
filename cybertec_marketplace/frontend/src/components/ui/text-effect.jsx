@@ -16,7 +16,7 @@ const presets = {
 }
 
 export default function TextEffect({ children, className = '', preset = 'blur', delay = 0 }) {
-  const words = children.split(/(\s+)/)
+  const words = children.split(' ')
   const itemVariants = presets[preset] || presets.blur
 
   return (
@@ -32,15 +32,16 @@ export default function TextEffect({ children, className = '', preset = 'blur', 
         aria-label={children}
       >
         {words.map((word, index) => (
-          <motion.span
-            key={`${word}-${index}`}
-            aria-hidden="true"
-            className="text-effect-word"
-            variants={itemVariants}
-            transition={{ duration: 0.48, ease: 'easeOut' }}
-          >
-            {word}
-          </motion.span>
+          <span key={`${word}-${index}`} aria-hidden="true">
+            <motion.span
+              className="text-effect-word"
+              variants={itemVariants}
+              transition={{ duration: 0.48, ease: 'easeOut' }}
+            >
+              {word}
+            </motion.span>
+            {index < words.length - 1 ? ' ' : ''}
+          </span>
         ))}
       </motion.span>
     </AnimatePresence>
